@@ -37,7 +37,16 @@ data class VideoComments(
         val reportableType: String? = null
     ) {
 
-        val replyTargetIdOrNull get() = post.foreignId ?: id
+        /**
+         * 打开回复和发表回复都要用评论串 id。
+         * reply-section-wrapper 上的 id 才是这条评论；点赞表单里的 foreign_id
+         * 在嵌了子回复时可能是另一条评论，拿去 loadReplies 会得到空列表。
+         */
+        val replyTargetIdOrNull: String?
+            get() {
+                val threadId = id?.takeIf { it.isNotBlank() && it != "-1" }
+                return threadId ?: post.foreignId
+            }
         val stableKey get() = replyTargetIdOrNull
             ?: reportableId
             ?: buildString {

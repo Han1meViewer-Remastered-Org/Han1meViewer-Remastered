@@ -2,6 +2,7 @@ package com.yenaly.han1meviewer.logic.parser
 
 import android.annotation.SuppressLint
 import android.util.Log
+import com.yenaly.han1meviewer.logic.exception.ParseException
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.logic.state.WebsiteState
 import org.json.JSONObject
@@ -18,11 +19,7 @@ val currentUserId = parseBody.selectFirst("input[name=comment-user-id]")?.attr("
 val commentList = mutableListOf<VideoComments.VideoComment>()
 val allCommentsClass = parseBody.getElementById("comment-start")
 
-buildList {
-    allCommentsClass?.children()?.chunked(4)?.forEach { elements ->
-        add(Element("div").apply { appendChildren(elements) })
-    }
-}.forEach { child: Element ->
+groupTopLevelComments(allCommentsClass).forEach { child: Element ->
     val avatarUrl = child.selectFirst("img")?.absUrl("src")
         .throwIfParseNull("comments", "avatarUrl")
     val textClass = child.getElementsByClass("comment-index-text")
@@ -96,84 +93,163 @@ return WebsiteState.Success(
 
 internal fun parseCommentReplies(body: String): WebsiteState<VideoComments> {
 val jsonObject = JSONObject(body)
-val replyBody = jsonObject.get("replies").toString()
+val replyBody = jsonObject.replyHtml()
 val replyList = mutableListOf<VideoComments.VideoComment>()
 val parseBody = Jsoup.parse(replyBody).body()
-val replyStart = parseBody.selectFirst("div[id^=reply-start]")
-replyStart?.let {
-    val allRepliesClass = it.children()
-    for (i in allRepliesClass.indices step 2) {
-        val basicClass = allRepliesClass.getOrNull(i)
-        val postClass = allRepliesClass.getOrNull(i + 1)
+val roots = parseBody.select("div[id^=reply-start]").filter { start ->
+    start.parents().none { it.id().startsWith("reply-start") }
+}
+val sources = roots.ifEmpty { listOf(parseBody) }
+sources.forEach { collectReplies(it, replyList) }
+if (replyList.isEmpty()) {
+    parseBody.select("div[id^=reply-start]").forEach { collectReplies(it, replyList) }
+}
+return WebsiteState.Success(VideoComments(replyList))
+}
 
-        val avatarUrl = basicClass?.selectFirst("img")?.absUrl("src")
+/**
+ * 没有子回复的评论是 4 个连续节点。有子回复时，回复区会再多出一个
+ * reply-section-wrapper。固定每 4 个切一段会把这个节点分给下一条评论，
+ * 按钮上的条数还在，打开时请求到的却是一条没有回复的评论。
+ */
+private fun groupTopLevelComments(parent: Element?): List<Element> {
+    val children = parent?.children()?.toList() ?: return emptyList()
+    if (children.isEmpty()) return emptyList()
+    val groups = mutableListOf<Element>()
+    var index = 0
+    while (index < children.size) {
+        val group = Element("div")
+        repeat(minOf(4, children.size - index)) {
+            group.appendChild(children[index++])
+        }
+        while (index < children.size && children[index].isTrailingReplyNode()) {
+            group.appendChild(children[index++])
+        }
+        groups.add(group)
+    }
+    return groups
+}
+
+private fun Element.isTrailingReplyNode(): Boolean {
+    if (id().startsWith("reply-section-wrapper") || id().startsWith("reply-start")) return true
+    if (className().startsWith("load-replies-btn")) return true
+    if (selectFirst(".comment-index-text") != null) return false
+    return selectFirst("[id^=reply-section-wrapper], [id^=reply-start], [class^=load-replies-btn]") != null
+}
+
+private fun JSONObject.replyHtml(): String {
+    if (!has("replies") || isNull("replies")) return ""
+    return get("replies").toString()
+}
+
+private fun collectReplies(root: Element, out: MutableList<VideoComments.VideoComment>) {
+    val children = root.children()
+    if (children.isEmpty()) return
+    val wrapped = children.filter { child ->
+        child.selectFirst("img") != null &&
+            child.getElementsByClass("comment-index-text").isNotEmpty()
+    }
+    if (wrapped.isNotEmpty()) {
+        wrapped.forEach { block ->
+            if (block.id().startsWith("reply-start")) {
+                collectReplies(block, out)
+                return@forEach
+            }
+            val sibling = block.nextElementSibling()
+            val post = if (sibling != null &&
+                sibling.selectFirst("img") != null &&
+                sibling.getElementsByClass("comment-index-text").isNotEmpty()
+            ) {
+                block
+            } else {
+                sibling ?: block
+            }
+            appendReply(out, block, post)
+            block.select("div[id^=reply-start]").forEach { collectReplies(it, out) }
+        }
+        return
+    }
+    var index = 0
+    while (index < children.size) {
+        val basic = children[index]
+        if (basic.id().startsWith("reply-start") || basic.selectFirst("div[id^=reply-start]") != null &&
+            basic.selectFirst(".comment-index-text") == null
+        ) {
+            if (basic.id().startsWith("reply-start")) {
+                collectReplies(basic, out)
+            } else {
+                basic.select("div[id^=reply-start]").forEach { collectReplies(it, out) }
+            }
+            index++
+            continue
+        }
+        val post = children.getOrNull(index + 1)
+        appendReply(out, basic, post)
+        basic.select("div[id^=reply-start]").forEach { collectReplies(it, out) }
+        post?.select("div[id^=reply-start]")?.forEach { collectReplies(it, out) }
+        index += 2
+    }
+}
+
+private fun appendReply(
+    out: MutableList<VideoComments.VideoComment>,
+    basicClass: Element?,
+    postClass: Element?,
+) {
+    if (basicClass == null) return
+    try {
+        val avatarUrl = basicClass.selectFirst("img")?.absUrl("src")
             .throwIfParseNull("commentReply", "avatarUrl")
-        val textClass = basicClass?.getElementsByClass("comment-index-text")
-        val nameAndDateClass = textClass?.firstOrNull()
+        val textClass = basicClass.getElementsByClass("comment-index-text")
+        val nameAndDateClass = textClass.firstOrNull()
         val username = nameAndDateClass?.selectFirst("a")?.ownText()?.trim()
             .throwIfParseNull("commentReply", "name")
         val date = nameAndDateClass?.selectFirst("span")?.ownText()?.trim()
             .throwIfParseNull("commentReply", "date")
-        val content = textClass?.getOrNull(1)?.text()
+        val content = textClass.getOrNull(1)?.text()
             .throwIfParseNull("commentReply", "content")
         val thumbUp = postClass
             ?.select("span[style]")?.getOrNull(1)
             ?.text()?.toIntOrNull()
-
-        val foreignId =
-            postClass?.getElementById("foreign_id")?.attr("value")
-        val isPositive =
-            postClass?.getElementById("is_positive")?.attr("value")
-        val likeUserId =
-            postClass?.selectFirst("input[name=comment-like-user-id]")?.attr("value")
-        val commentLikesCount =
-            postClass?.selectFirst("input[name=comment-likes-count]")?.attr("value")
-        val commentLikesSum =
-            postClass?.selectFirst("input[name=comment-likes-sum]")?.attr("value")
-        val likeCommentStatus =
-            postClass?.selectFirst("input[name=like-comment-status]")?.attr("value")
-        val unlikeCommentStatus =
-            postClass?.selectFirst("input[name=unlike-comment-status]")?.attr("value")
+        val foreignId = postClass?.getElementById("foreign_id")?.attr("value")
+        val isPositive = postClass?.getElementById("is_positive")?.attr("value")
+        val likeUserId = postClass?.selectFirst("input[name=comment-like-user-id]")?.attr("value")
+        val commentLikesCount = postClass?.selectFirst("input[name=comment-likes-count]")?.attr("value")
+        val commentLikesSum = postClass?.selectFirst("input[name=comment-likes-sum]")?.attr("value")
+        val likeCommentStatus = postClass?.selectFirst("input[name=like-comment-status]")?.attr("value")
+        val unlikeCommentStatus = postClass?.selectFirst("input[name=unlike-comment-status]")?.attr("value")
+        val threadId = basicClass.selectFirst("div[id^=reply-section-wrapper]")
+            ?.id()?.substringAfterLast("-")
+            ?: postClass?.selectFirst("div[id^=reply-section-wrapper]")
+                ?.id()?.substringAfterLast("-")
         val post = VideoComments.VideoComment.POST(
-            foreignId.logIfParseNull(
-                "commentReply",
-                "foreignId",
-                loginNeeded = true
-            ),
+            foreignId.logIfParseNull("commentReply", "foreignId", loginNeeded = true),
             isPositive == "1",
-            likeUserId.logIfParseNull(
-                "commentReply",
-                "likeUserId",
-                loginNeeded = true
-            ),
+            likeUserId.logIfParseNull("commentReply", "likeUserId", loginNeeded = true),
             commentLikesCount?.toIntOrNull().logIfParseNull(
-                "commentReply",
-                "commentLikesCount", loginNeeded = true
+                "commentReply", "commentLikesCount", loginNeeded = true
             ),
             commentLikesSum?.toIntOrNull().logIfParseNull(
-                "commentReply",
-                "commentLikesSum", loginNeeded = true
+                "commentReply", "commentLikesSum", loginNeeded = true
             ),
             likeCommentStatus == "1",
             unlikeCommentStatus == "1",
         )
-        val reportRedirectUrl = ""
-        val reportableId = basicClass?.select("span.report-btn")?.first()?.attr("data-reportable-id")
-        val reportableType = basicClass?.select("span.report-btn")?.first()?.attr("data-reportable-type")
-        replyList.add(
+        val reportableId = basicClass.select("span.report-btn").first()?.attr("data-reportable-id")
+        val reportableType = basicClass.select("span.report-btn").first()?.attr("data-reportable-type")
+        out.add(
             VideoComments.VideoComment(
                 avatar = avatarUrl, username = username, date = date,
                 content = content,
                 thumbUp = thumbUp.logIfParseNull("commentReply", "thumbUp"),
-                id = null,
+                id = threadId,
                 isChildComment = true, post = post, reportableId = reportableId,
-                reportableType = reportableType, redirectUrl = reportRedirectUrl
+                reportableType = reportableType, redirectUrl = ""
             )
         )
+    } catch (_: ParseException) {
+        Log.d("commentReply", "skip a reply block that does not match the comment markup")
     }
-}
-
-return WebsiteState.Success(VideoComments(replyList))
 }
 
 internal fun reportCommentResponse(body: String): WebsiteState<String> {

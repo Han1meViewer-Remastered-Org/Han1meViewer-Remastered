@@ -17,6 +17,7 @@ import com.yenaly.han1meviewer.util.loadAssetAs
 import com.yenaly.yenaly_libs.base.YenalyViewModel
 import com.yenaly.yenaly_libs.utils.showShortToast
 import com.yenaly.yenaly_libs.utils.unsafeLazy
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -63,6 +64,8 @@ class CommentViewModel(application: Application) : YenalyViewModel(application) 
 
     private val _videoReplyFlow = MutableStateFlow(emptyList<VideoComments.VideoComment>())
     val videoReplyFlow = _videoReplyFlow.asStateFlow()
+    private var replyJob: Job? = null
+    private var replyRequestId: String? = null
 
     private val _postCommentFlow =
         MutableSharedFlow<WebsiteState<Unit>>(replay = 0)
@@ -130,10 +133,14 @@ class CommentViewModel(application: Application) : YenalyViewModel(application) 
     }
 
     fun getCommentReply(commentId: String) {
-        viewModelScope.launch {
-            // 每次获取评论回复时，都会重新加载
+        replyJob?.cancel()
+        replyRequestId = commentId
+        replyJob = viewModelScope.launch {
+            // 每次获取评论回复时，都会重新加载。上一次请求的结果不能写进这次打开的列表。
             _videoReplyStateFlow.value = WebsiteState.Loading
+            _videoReplyFlow.value = emptyList()
             NetworkRepo.getCommentReply(commentId).collect { state ->
+                if (replyRequestId != commentId) return@collect
                 _videoReplyStateFlow.value = state
                 _videoReplyFlow.update { prevList ->
                     when (state) {
