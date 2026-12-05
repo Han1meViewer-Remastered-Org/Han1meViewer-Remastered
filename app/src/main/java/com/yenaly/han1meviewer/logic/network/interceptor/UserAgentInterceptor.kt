@@ -1,16 +1,22 @@
 package com.yenaly.han1meviewer.logic.network.interceptor
 
 import com.yenaly.han1meviewer.Preferences
+import com.yenaly.han1meviewer.USER_AGENT
+import com.yenaly.han1meviewer.util.toOkHttpHeaderValue
 import okhttp3.Interceptor
 import okhttp3.Response
 
 object UserAgentInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        // 使用有效 UA：手动导入 Cloudflare Cookie 时会带上与之绑定的 UA 覆盖值，
-        // 否则为默认 USER_AGENT。
-        val request = chain.request().newBuilder().header(
-            "User-Agent", Preferences.effectiveUserAgent
-        ).build()
+        // 手动导入 Cloudflare Cookie 时用与之绑定的 UA，否则用本机 WebView UA。
+        // 再滤一次：覆盖值或机型名里的非 ASCII 会让 OkHttp 在 header() 里直接抛异常。
+        val userAgent = Preferences.effectiveUserAgent
+            .toOkHttpHeaderValue()
+            .trim()
+            .ifBlank { USER_AGENT }
+        val request = chain.request().newBuilder()
+            .header("User-Agent", userAgent)
+            .build()
         return chain.proceed(request)
     }
 }

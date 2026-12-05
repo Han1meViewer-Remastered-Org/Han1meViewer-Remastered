@@ -18,6 +18,7 @@ import com.yenaly.han1meviewer.ui.view.video.HJzvdStd
 import com.yenaly.han1meviewer.ui.view.video.HMediaKernel
 import com.yenaly.han1meviewer.util.CookieString
 import com.yenaly.han1meviewer.util.deviceUserAgent
+import com.yenaly.han1meviewer.util.toOkHttpHeaderValue
 import com.yenaly.han1meviewer.util.SafFileManager
 import com.yenaly.han1meviewer.worker.HanimeDownloadManagerV2
 import com.yenaly.yenaly_libs.utils.applicationContext
@@ -155,10 +156,14 @@ object Preferences {
 
     /**
      * 实际用于网络请求与验证 WebView 的 User-Agent：
-     * 有手动覆盖值则用覆盖值，否则用默认 [USER_AGENT]。
+     * 有手动覆盖值则用覆盖值，否则用本机 WebView UA。
+     * 两种来源都先去掉 OkHttp 不接受的字符，避免组请求头时崩溃。
      */
     val effectiveUserAgent: String
-        get() = cloudFlareUserAgentOverride.ifBlank { deviceUserAgent }
+        get() {
+            val override = cloudFlareUserAgentOverride.toOkHttpHeaderValue().trim()
+            return override.ifBlank { deviceUserAgent }
+        }
 
     // 更新 相關
 

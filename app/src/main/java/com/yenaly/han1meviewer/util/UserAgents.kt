@@ -34,6 +34,7 @@ fun installDeviceUserAgent(context: Context) {
 fun normalizeWebViewUserAgent(rawUserAgent: String?): String {
     if (rawUserAgent.isNullOrBlank()) return USER_AGENT
     val normalized = rawUserAgent
+        .toOkHttpHeaderValue()
         .replace("; wv)", ")")
         .replace(BUILD_TAG_REGEX, "")
         .replace(WEBVIEW_VERSION_TAG_REGEX, "")
@@ -41,6 +42,18 @@ fun normalizeWebViewUserAgent(rawUserAgent: String?): String {
         .replace(" )", ")")
         .trim()
     return if (normalized.contains("Chrome/")) normalized else USER_AGENT
+}
+
+/**
+ * OkHttp 只接受制表符和 \u0020..\u007e。机型名、手动粘贴的 UA 里一旦出现
+ * 中文、控制符或其它非 ASCII，[okhttp3.Headers.Builder.header] 会直接抛
+ * IllegalArgumentException，请求还没发出去进程就崩了。
+ * 这里只删掉非法字符，Chrome 版本号那些 ASCII 原样留下。
+ */
+fun String.toOkHttpHeaderValue(): String = buildString(length) {
+    for (c in this@toOkHttpHeaderValue) {
+        if (c == '\t' || c in '\u0020'..'\u007e') append(c)
+    }
 }
 
 /**
