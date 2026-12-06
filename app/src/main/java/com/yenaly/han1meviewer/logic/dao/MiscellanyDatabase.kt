@@ -28,7 +28,7 @@ abstract class MiscellanyDatabase : RoomDatabase() {
                 applicationContext,
                 MiscellanyDatabase::class.java,
                 "miscellany.db"
-            ).build()
+            ).fallbackToDestructiveMigrationOnDowngrade(true).build()
         }
     }
 }

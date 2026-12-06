@@ -181,9 +181,10 @@ class AnimatedLazyListScope internal constructor(
         contentType: (item: T) -> Any? = { null },
         itemContent: @Composable LazyItemScope.(item: T) -> Unit,
     ) {
+        val uniqueKeys = key.toUniqueLazyKeys(items)
         scope.items(
             count = items.size,
-            key = key?.let { itemKey -> { index -> itemKey(items[index]) } },
+            key = uniqueKeys?.let { keys -> { index -> keys[index] } },
             contentType = { index -> contentType(items[index]) },
         ) { index ->
             AnimatedListItem(
@@ -201,9 +202,12 @@ class AnimatedLazyListScope internal constructor(
         contentType: ((index: Int, item: T) -> Any?)? = null,
         itemContent: @Composable LazyItemScope.(index: Int, item: T) -> Unit,
     ) {
+        val uniqueKeys = key?.let { itemKey ->
+            stableLazyKeys(items.mapIndexed { index, item -> itemKey(index, item).toString() })
+        }
         scope.items(
             count = items.size,
-            key = key?.let { itemKey -> { index -> itemKey(index, items[index]) } },
+            key = uniqueKeys?.let { keys -> { index -> keys[index] } },
             contentType = { index -> contentType?.invoke(index, items[index]) },
         ) { index ->
             AnimatedListItem(
@@ -272,9 +276,10 @@ class AnimatedLazyGridScope internal constructor(
         contentType: (item: T) -> Any? = { null },
         itemContent: @Composable LazyGridItemScope.(item: T) -> Unit,
     ) {
+        val uniqueKeys = key.toUniqueLazyKeys(items)
         scope.items(
             count = items.size,
-            key = key?.let { itemKey -> { index -> itemKey(items[index]) } },
+            key = uniqueKeys?.let { keys -> { index -> keys[index] } },
             span = span?.let { itemSpan -> { index -> itemSpan.invoke(this, items[index]) } },
             contentType = { index -> contentType(items[index]) },
         ) { index ->
@@ -294,9 +299,12 @@ class AnimatedLazyGridScope internal constructor(
         contentType: ((index: Int, item: T) -> Any?)? = null,
         itemContent: @Composable LazyGridItemScope.(index: Int, item: T) -> Unit,
     ) {
+        val uniqueKeys = key?.let { itemKey ->
+            stableLazyKeys(items.mapIndexed { index, item -> itemKey(index, item).toString() })
+        }
         scope.items(
             count = items.size,
-            key = key?.let { itemKey -> { index -> itemKey(index, items[index]) } },
+            key = uniqueKeys?.let { keys -> { index -> keys[index] } },
             span = span?.let { itemSpan ->
                 { index ->
                     itemSpan.invoke(
@@ -404,6 +412,9 @@ private fun AnimatedLazyItemContainer(
  * 给 Lazy 列表生成稳定且唯一的 key。
  * 同一 id 出现多次时，第一条保持原 id，后面的加上出现次数，避免 Compose 因 key 冲突直接崩溃。
  */
+private fun <T> ((T) -> Any)?.toUniqueLazyKeys(items: List<T>): List<String>? =
+    this?.let { itemKey -> stableLazyKeys(items.map { itemKey(it).toString() }) }
+
 fun stableLazyKeys(ids: List<String>): List<String> {
     val seen = HashMap<String, Int>(ids.size)
     return ids.mapIndexed { index, raw ->

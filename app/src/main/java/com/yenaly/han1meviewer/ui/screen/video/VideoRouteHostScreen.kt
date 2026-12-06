@@ -414,7 +414,7 @@ fun VideoRouteHostScreen(
             }
         }
         shell.setOnOffsetChanged { totalScrollRange, verticalOffset ->
-            viewModel.setAppBarBottomInsetPx(totalScrollRange + verticalOffset)
+            viewModel.setAppBarBottomInsetPx((totalScrollRange + verticalOffset).coerceAtLeast(0))
             viewModel.setAppBarExpanded(route.videoCode, verticalOffset == 0)
         }
         shell.setExpanded(expanded = viewModel.isAppBarExpanded(route.videoCode), animate = false)

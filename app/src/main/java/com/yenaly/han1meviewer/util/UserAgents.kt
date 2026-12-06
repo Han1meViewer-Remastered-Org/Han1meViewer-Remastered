@@ -56,6 +56,9 @@ fun String.toOkHttpHeaderValue(): String = buildString(length) {
     }
 }
 
+/** 滤完非法字符后，仍然得像浏览器 UA。插件清单、手填的「User-Agent」不能拿去当请求头。 */
+fun String.isSendableUserAgent(): Boolean = contains("Chrome/") || contains("Mozilla/")
+
 /**
  * 从 UA 字符串里取出 Chrome 主版本号，取不到返回 null。
  * 只信任正则实际匹配到的结果，匹配不上一律按「无法识别」处理。

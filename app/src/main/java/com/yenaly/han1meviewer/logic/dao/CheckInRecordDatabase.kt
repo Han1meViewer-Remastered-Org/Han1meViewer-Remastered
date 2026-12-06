@@ -82,6 +82,7 @@ abstract class CheckInRecordDatabase : RoomDatabase() {
                     "check_in_records"
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .fallbackToDestructiveMigrationOnDowngrade(true)
                     .build()
                 INSTANCE = instance
                 instance

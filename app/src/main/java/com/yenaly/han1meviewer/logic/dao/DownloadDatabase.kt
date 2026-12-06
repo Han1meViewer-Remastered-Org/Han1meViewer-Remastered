@@ -35,7 +35,9 @@ abstract class DownloadDatabase : RoomDatabase() {
                 applicationContext,
                 DownloadDatabase::class.java,
                 "download.db"
-            ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5).build()
+            ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5)
+                .fallbackToDestructiveMigrationOnDowngrade(true)
+                .build()
         }
     }
 

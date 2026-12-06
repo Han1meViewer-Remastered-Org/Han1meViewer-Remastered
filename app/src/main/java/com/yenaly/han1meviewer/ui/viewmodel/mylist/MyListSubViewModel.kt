@@ -77,7 +77,7 @@ abstract class MyListSubViewModel(application: Application) : YenalyViewModel(ap
             deleteCall().collect { deleteState ->
                 emitTo.emit(mapState(deleteState))
                 itemsFlow.update { list ->
-                    if (isSuccess(deleteState)) {
+                    if (isSuccess(deleteState) && position in list.indices) {
                         list.toMutableList().apply { removeAt(position) }
                     } else list
                 }

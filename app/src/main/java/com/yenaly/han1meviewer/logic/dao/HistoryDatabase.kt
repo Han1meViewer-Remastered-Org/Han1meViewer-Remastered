@@ -41,7 +41,7 @@ abstract class HistoryDatabase : RoomDatabase() {
                 Migration1To2,
                 Migration2To3,
                 Migration3To4
-            ).build()
+            ).fallbackToDestructiveMigrationOnDowngrade(true).build()
         }
     }
 

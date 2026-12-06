@@ -93,7 +93,11 @@ data class HanimeDownloadEntity(
      * 下载进度
      */
     @get:IntRange(from = 0, to = 100)
-    val progress get() = (downloadedLength * 100 / length).toInt()
+    val progress: Int
+        get() {
+            if (length <= 0L) return 0
+            return (downloadedLength * 100 / length).toInt().coerceIn(0, 100)
+        }
 
     /**
      * 是否已下载完成

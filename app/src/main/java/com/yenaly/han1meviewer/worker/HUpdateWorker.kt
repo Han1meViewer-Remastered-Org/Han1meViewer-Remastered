@@ -105,6 +105,8 @@ class HUpdateWorker(
     private val nodeId by inputData(NODE_ID, EMPTY_STRING)
     private val downloadId = Random.nextInt()
 
+    override suspend fun getForegroundInfo(): ForegroundInfo = createForegroundInfo()
+
     override suspend fun doWork(): Result {
         val foregroundInfo = createForegroundInfo()
         setForeground(foregroundInfo)

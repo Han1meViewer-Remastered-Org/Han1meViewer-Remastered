@@ -186,6 +186,8 @@ class HanimeDownloadWorker(
     private val mainScope = CoroutineScope(Dispatchers.Main.immediate)
     private val dbScope = CoroutineScope(Dispatchers.IO)
 
+    override suspend fun getForegroundInfo(): ForegroundInfo = createForegroundInfo()
+
     @OptIn(InternalCoroutinesApi::class)
     override suspend fun doWork(): Result {
         if (fastPathCancel) return Result.success()

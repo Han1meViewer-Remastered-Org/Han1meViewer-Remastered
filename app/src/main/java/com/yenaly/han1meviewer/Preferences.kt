@@ -18,6 +18,7 @@ import com.yenaly.han1meviewer.ui.view.video.HJzvdStd
 import com.yenaly.han1meviewer.ui.view.video.HMediaKernel
 import com.yenaly.han1meviewer.util.CookieString
 import com.yenaly.han1meviewer.util.deviceUserAgent
+import com.yenaly.han1meviewer.util.isSendableUserAgent
 import com.yenaly.han1meviewer.util.toOkHttpHeaderValue
 import com.yenaly.han1meviewer.util.SafFileManager
 import com.yenaly.han1meviewer.worker.HanimeDownloadManagerV2
@@ -162,7 +163,7 @@ object Preferences {
     val effectiveUserAgent: String
         get() {
             val override = cloudFlareUserAgentOverride.toOkHttpHeaderValue().trim()
-            return override.ifBlank { deviceUserAgent }
+            return if (override.isSendableUserAgent()) override else deviceUserAgent
         }
 
     // 更新 相關

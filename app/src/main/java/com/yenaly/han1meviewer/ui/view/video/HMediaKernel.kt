@@ -162,13 +162,14 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
             val bandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
             // 2. Create the player
             val renderersFactory = DefaultRenderersFactory(context)
-            _exoPlayer = ExoPlayer.Builder(context, renderersFactory)
+            val player = ExoPlayer.Builder(context, renderersFactory)
                 .setTrackSelector(trackSelector)
                 .setLoadControl(loadControl)
                 .setBandwidthMeter(bandwidthMeter)
                 .build().apply {
                     addListener(playerListener)
                 }
+            _exoPlayer = player
 
             // Produces DataSource instances through which media data is loaded.
             val dataSourceFactory = DefaultDataSource.Factory(
@@ -188,17 +189,17 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
 
             Log.i(TAG, "URL Link = $currUrl")
 
-            exoPlayer.addListener(this)
+            player.addListener(this)
 
             val isLoop = jzvd.jzDataSource.looping
             if (isLoop) {
-                exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
+                player.repeatMode = Player.REPEAT_MODE_ONE
             } else {
-                exoPlayer.repeatMode = Player.REPEAT_MODE_OFF
+                player.repeatMode = Player.REPEAT_MODE_OFF
             }
-            exoPlayer.setMediaSource(videoSource)
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
+            player.setMediaSource(videoSource)
+            player.prepare()
+            player.playWhenReady = true
             cachedPlayWhenReady = true
             samplePlayback.run()
 //            callback = OnBufferingUpdate()
@@ -279,23 +280,22 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
     }
 
     override fun release() {
-        if (mMediaHandler != null && mMediaHandlerThread != null && _exoPlayer != null) { //不知道有没有妖孽
-            val tmpHandlerThread = mMediaHandlerThread
-            val tmpMediaPlayer = exoPlayer
-            val surface = videoSurface
-            videoSurface = null
-            SAVED_SURFACE = null
-            mMediaHandler?.post {
-                mMediaHandler?.removeCallbacks(samplePlayback)
-                tmpMediaPlayer.setVideoSurface(null)
-                tmpMediaPlayer.release() //release就不能放到主线程里，界面会卡顿
-                surface?.release()
-                tmpHandlerThread.quit()
-                _exoPlayer = null
-                cachedPosition = 0L
-                cachedDuration = 0L
-                cachedPlayWhenReady = false
-            }
+        val player = _exoPlayer ?: return
+        val playerHandler = mMediaHandler ?: return
+        val handlerThread = mMediaHandlerThread ?: return
+        _exoPlayer = null
+        val surface = videoSurface
+        videoSurface = null
+        SAVED_SURFACE = null
+        playerHandler.post {
+            playerHandler.removeCallbacks(samplePlayback)
+            player.setVideoSurface(null)
+            player.release() // release 不能放到主线程里，界面会卡顿
+            surface?.release()
+            handlerThread.quit()
+            cachedPosition = 0L
+            cachedDuration = 0L
+            cachedPlayWhenReady = false
         }
     }
 
