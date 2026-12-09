@@ -435,7 +435,6 @@ object Preferences {
     val downloadCountLimit: Int
         get() = preferenceSp.getInt(
             SettingsPreferenceKeys.DOWNLOAD_COUNT_LIMIT,
-            // HanimeDownloadManager.MAX_CONCURRENT_DOWNLOAD_DEF
             HanimeDownloadManagerV2.MAX_CONCURRENT_DOWNLOAD_DEF
         )
 

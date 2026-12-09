@@ -98,15 +98,10 @@ class HomePageViewModel: ViewModel() {
     /**
      * 实际向 GitHub Contents API 请求 announcements.json，不受拉取间隔限制。
      * 返回 null 代表请求/解析失败，交给调用方决定是否重置节流计时。
-     *
-     * ⚠️ 临时应急逻辑：优先查主仓库的 announcements.json，失败了才查临时镜像仓库的。
-     * 每次调用都从主仓库开始尝试，主账号一旦恢复即可自动优先命中。
-     * 主账号恢复、临时仓库归档后，应移除对 [HanimeNetwork.githubServiceBackup] 的回退。
      */
     private suspend fun fetchAnnouncementsFromNetwork(): List<Announcement>? =
         withContext(Dispatchers.IO) {
             fetchAnnouncementsFrom(HanimeNetwork.githubService)
-                ?: fetchAnnouncementsFrom(HanimeNetwork.githubServiceBackup)
         }
 
     private suspend fun fetchAnnouncementsFrom(

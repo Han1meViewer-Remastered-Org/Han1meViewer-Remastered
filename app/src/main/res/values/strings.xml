@@ -71,10 +71,8 @@
     <string name="about">關於</string>
     <string name="check_update">檢查更新</string>
     <string name="new_version_found">已發現新版本</string>
-    <string name="update_from_backup_source">（此更新來自臨時鏡像倉庫，主倉庫帳號恢復後將自動切回）</string>
     <string name="poll_vote_thanks">感謝投票，你的選擇已記錄</string>
     <string name="poll_vote_failed">投票提交失敗，請稍後再試</string>
-    <string name="announcement_from_backup_source">（此公告來自臨時鏡像倉庫，主倉庫帳號恢復後將自動切回）</string>
     <string name="checking_update">檢查更新中…</string>
     <string name="update_content">更新內容</string>
     <string name="check_update_failed">檢查更新失敗，點擊重試</string>

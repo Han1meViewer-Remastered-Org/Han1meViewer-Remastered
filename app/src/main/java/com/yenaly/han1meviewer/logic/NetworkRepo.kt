@@ -52,7 +52,7 @@ object NetworkRepo {
 
     fun getHomePage() = websiteParseFlow(
         request = { HanimeNetwork.hanimeService.getHomePage(Preferences.homeUrl) },
-        action = { Parser.homePageVer2(it) }
+        action = { Parser.homePage(it) }
     )
 
     fun getHanimeSearchResult(
@@ -72,7 +72,7 @@ object NetworkRepo {
 
     fun getHanimeVideo(videoCode: String) = videoParseFlow(
         request = { HanimeNetwork.hanimeService.getHanimeVideo(videoCode) },
-        action = { Parser.hanimeVideoVer2(it) }
+        action = { Parser.hanimeVideo(it) }
     )
 
     fun getHanimePreview(date: String) = websiteParseFlow(

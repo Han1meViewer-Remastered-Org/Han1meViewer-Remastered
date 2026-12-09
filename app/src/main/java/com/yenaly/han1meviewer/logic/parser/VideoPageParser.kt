@@ -20,7 +20,7 @@ val currentUserId =
     parseBody.selectFirst("input[name=like-user-id]")?.attr("value") // current user id
 
 val title = parseBody.getElementById("shareBtn-title")?.text()
-    .throwIfParseNull("hanimeVideoVer2", "title")
+    .throwIfParseNull("hanimeVideo", "title")
 
 var likeStatus = parseBody.selectFirst("[name=like-status]")
     ?.attr("value")
@@ -70,10 +70,10 @@ val myListCheckboxWrapper = parseBody.select("div[class~=playlist-checkbox-wrapp
 val myListInfo = mutableListOf<HanimeVideo.MyList.MyListInfo>()
 myListCheckboxWrapper.forEach {
     val listTitle = it.selectFirst("span")?.ownText()
-        .logIfParseNull("hanimeVideoVer2", "myListTitle", loginNeeded = true)
+        .logIfParseNull("hanimeVideo", "myListTitle", loginNeeded = true)
     val listInput = it.selectFirst("input")
     val listCode = listInput?.attr("id")
-        .logIfParseNull("hanimeVideoVer2", "myListCode", loginNeeded = true)
+        .logIfParseNull("hanimeVideo", "myListCode", loginNeeded = true)
     val isSelected = listInput?.hasAttr("checked") == true
     if (listTitle != null && listCode != null) {
         myListInfo += HanimeVideo.MyList.MyListInfo(
@@ -98,12 +98,12 @@ val playlist = playlistWrapper?.let {
             children.forEach { child ->
                 val dataHref = child.attr("data-href")
                 val videoCode = dataHref.toVideoCode()
-                    .throwIfParseNull("hanimeVideoVer2", "videoCode")
+                    .throwIfParseNull("hanimeVideo", "videoCode")
                 val thumbContainer = child.selectFirst(".thumb-container")
                 val coverUrl = thumbContainer?.selectFirst("img.main-thumb")?.absUrl("src")
-                    .throwIfParseNull("hanimeVideoVer2", "playlistEachCoverUrl")
+                    .throwIfParseNull("hanimeVideo", "playlistEachCoverUrl")
                 val title = child.selectFirst("h4.video-title a")?.text()
-                    .throwIfParseNull("hanimeVideoVer2", "playlistEachTitle")
+                    .throwIfParseNull("hanimeVideo", "playlistEachTitle")
                 val duration = thumbContainer?.selectFirst(".duration")?.text()
                 val statItems = thumbContainer?.select(".stat-item")
                 val reviews = statItems?.firstOrNull()?.ownText()?.trim()
@@ -117,11 +117,11 @@ val playlist = playlistWrapper?.let {
                         title = title, coverUrl = coverUrl,
                         videoCode = videoCode,
                         duration = duration.logIfParseNull(
-                            "hanimeVideoVer2",
+                            "hanimeVideo",
                             "$title duration"
                         ),
                         views = views.logIfParseNull(
-                            "hanimeVideoVer2",
+                            "hanimeVideo",
                             "$title views"
                         ),
                         isPlaying = isPlaying,
@@ -142,7 +142,7 @@ val playlist = playlistWrapper?.let {
                     return@forEach
                 }
                 val videoCode = parent.selectFirst("div > a")?.absUrl("href")?.toVideoCode()
-                    .throwIfParseNull("hanimeVideoVer2", "videoCode")
+                    .throwIfParseNull("hanimeVideo", "videoCode")
                 val cardMobilePanel = parent.selectFirst("div[class^=card-mobile-panel]")
                 val eachTitleCover = cardMobilePanel?.select("div > div > div > img")?.getOrNull(1)
                 val eachIsPlaying = cardMobilePanel?.select("div > div > div > div")
@@ -153,9 +153,9 @@ val playlist = playlistWrapper?.let {
                 val eachDuration = cardMobileDuration?.firstOrNull()?.text()
                 val eachViews = cardMobileDuration?.getOrNull(2)?.text()
                 val playlistEachCoverUrl = eachTitleCover?.absUrl("src")
-                    .throwIfParseNull("hanimeVideoVer2", "playlistEachCoverUrl")
+                    .throwIfParseNull("hanimeVideo", "playlistEachCoverUrl")
                 val playlistEachTitle = eachTitleCover?.attr("alt")
-                    .throwIfParseNull("hanimeVideoVer2", "playlistEachTitle")
+                    .throwIfParseNull("hanimeVideo", "playlistEachTitle")
                 val artist = cardMobilePanel?.selectFirst("a.card-mobile-user")?.text()
                 val infoBoxes = cardMobilePanel?.select("div.card-mobile-duration.card-playlist-large")
                 val reviews = infoBoxes?.firstOrNull()?.ownText()?.trim()
@@ -164,11 +164,11 @@ val playlist = playlistWrapper?.let {
                         title = playlistEachTitle, coverUrl = playlistEachCoverUrl,
                         videoCode = videoCode,
                         duration = eachDuration.logIfParseNull(
-                            "hanimeVideoVer2",
+                            "hanimeVideo",
                             "$playlistEachTitle duration"
                         ),
                         views = eachViews.logIfParseNull(
-                            "hanimeVideoVer2",
+                            "hanimeVideo",
                             "$playlistEachTitle views"
                         ),
                         isPlaying = eachIsPlaying,
@@ -203,10 +203,10 @@ relatedTabContent?.also {
             if (homeRowsVideosDiv != null) {
                 val eachVideoCode = eachContent.absUrl("href").toVideoCode() ?: continue
                 val eachCoverUrl = homeRowsVideosDiv.selectFirst("img")?.absUrl("src")
-                    .throwIfParseNull("hanimeVideoVer2", "eachCoverUrl")
+                    .throwIfParseNull("hanimeVideo", "eachCoverUrl")
                 val eachTitle =
                     homeRowsVideosDiv.selectFirst("div[class$=title]")?.text()
-                        .throwIfParseNull("hanimeVideoVer2", "eachTitle")
+                        .throwIfParseNull("hanimeVideo", "eachTitle")
                 relatedAnimeList.add(
                     HanimeInfo(
                         title = eachTitle, coverUrl = eachCoverUrl,
@@ -286,13 +286,13 @@ return VideoLoadingState.Success(
     HanimeVideo(
         title = title, coverUrl = videoCoverUrl,
         chineseTitle = chineseTitle.logIfParseNull(
-            "hanimeVideoVer2",
+            "hanimeVideo",
             "chineseTitle"
         ),
-        uploadTime = uploadTime.logIfParseNull("hanimeVideoVer2", "uploadTime"),
-        views = views.logIfParseNull("hanimeVideoVer2", "views"),
+        uploadTime = uploadTime.logIfParseNull("hanimeVideo", "uploadTime"),
+        views = views.logIfParseNull("hanimeVideo", "views"),
         introduction = introduction.logIfParseNull(
-            "hanimeVideoVer2",
+            "hanimeVideo",
             "introduction"
         ),
         videoUrls = hanimeResolution.toResolutionLinkMap(),
@@ -300,7 +300,7 @@ return VideoLoadingState.Success(
         myList = myList,
         playlist = playlist,
         relatedHanimes = relatedAnimeList,
-        artist = artist.logIfParseNull("hanimeVideoVer2", "artist"),
+        artist = artist.logIfParseNull("hanimeVideo", "artist"),
         favTimes = likesCount,
         isFav = likeStatus == "1",
         unlikesCount = unlikesCount,

@@ -70,10 +70,8 @@
     <string name="about">アプリについて</string>
     <string name="check_update">更新確認</string>
     <string name="new_version_found">新しいバージョンが見つかりました</string>
-    <string name="update_from_backup_source">（この更新は一時ミラーリポジトリからのものです。メインアカウントが復旧すれば自動的に切り替わります）</string>
     <string name="poll_vote_thanks">投票ありがとうございます。あなたの選択は記録されました</string>
     <string name="poll_vote_failed">投票の送信に失敗しました。後でもう一度お試しください</string>
-    <string name="announcement_from_backup_source">（このお知らせは一時ミラーリポジトリからのものです。メインアカウントが復旧すれば自動的に切り替わります）</string>
     <string name="checking_update">更新確認中…</string>
     <string name="update_content">更新内容</string>
     <string name="check_update_failed">更新確認失敗、タップして再試行</string>

@@ -57,17 +57,8 @@ object HUpdater {
         return null
     }
 
-    /**
-     * CI 通道同样先查主仓库。主账号暂停时 Actions 接口会直接 404，这时改查临时镜像仓库。
-     * 两个源都失败才把最后一次异常抛出去，设置页才会显示检查失败，而不是当成“已是最新”。
-     */
-    private suspend fun checkForUpdateViaCi(): Latest? {
-        val primary = runSuspendCatching { loadCiLatest(HanimeNetwork.githubService) }
-        if (primary.isSuccess) return primary.getOrThrow()
-        val backup = runSuspendCatching { loadCiLatest(HanimeNetwork.githubServiceBackup) }
-        if (backup.isSuccess) return backup.getOrThrow()
-        throw backup.exceptionOrNull() ?: primary.exceptionOrNull() ?: return null
-    }
+    private suspend fun checkForUpdateViaCi(): Latest? =
+        loadCiLatest(HanimeNetwork.githubService)
 
     private suspend fun loadCiLatest(service: HGitHubService): Latest? {
         val curSha = BuildConfig.COMMIT_SHA
@@ -95,17 +86,8 @@ object HUpdater {
         return Latest("$shortSha (CI)", changelog, artifacts.downloadLink, artifacts.nodeId)
     }
 
-    /**
-     * ⚠️ 临时应急逻辑：优先查主仓库最新发行版，主仓库不可达（账号被暂停期间通常直接
-     * 请求失败）时才查临时镜像仓库。每次调用都从主仓库开始尝试，不缓存"上次哪个源可用"，
-     * 主账号一旦恢复，下一次检测即可自动优先命中主仓库。
-     * 主账号恢复、临时仓库归档后，应移除 catch 分支与 [HanimeNetwork.githubServiceBackup]。
-     */
     private suspend fun checkForUpdateViaReleases(): Latest? {
-        val ver = withGithubFallback { it.getLatestVersion() } ?: return null
-
-        val (release, isPrimary) = ver
-        val source = if (isPrimary) Latest.SOURCE_PRIMARY else Latest.SOURCE_BACKUP
+        val release = HanimeNetwork.githubService.getLatestVersion()
         val isNeeded = checkNeedUpdate(release.tagName)
         if (!isNeeded) return null
         val asset = release.pickBestApkAsset() ?: return null
@@ -113,7 +95,6 @@ object HUpdater {
             release.tagName, release.body,
             asset.browserDownloadURL,
             asset.nodeID,
-            source,
         )
     }
 

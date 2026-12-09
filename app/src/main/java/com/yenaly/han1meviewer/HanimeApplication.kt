@@ -34,11 +34,6 @@ class HanimeApplication : YenalyApplication() {
         const val TAG = "HanimeApplication"
     }
 
-    /**
-     * 已经在 [HInitializer] 中处理了
-     */
-    override val isDefaultCrashHandlerEnabled: Boolean = false
-
     override fun onCreate() {
         super.onCreate()
         installDeviceUserAgent(this)

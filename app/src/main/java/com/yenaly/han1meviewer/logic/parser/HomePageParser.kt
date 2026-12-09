@@ -36,10 +36,10 @@ Log.i("userInfo","name:$username;id:$userId")
 val bannerCSS = parseBody.selectFirst("div[id=home-banner-wrapper]")
 val bannerImg = bannerCSS?.previousElementSibling()
 val bannerTitle = bannerImg?.selectFirst("img")?.attr("alt")
-    .logIfParseNull("homePageVer2", "bannerTitle")
+    .logIfParseNull("homePage", "bannerTitle")
 val bannerPic = bannerImg?.select("img")?.let { imgList ->
     imgList.getOrNull(1)?.absUrl("src") ?: imgList.getOrNull(0)?.absUrl("src")
-}?.logIfParseNull("homePageVer2", "bannerPic")
+}?.logIfParseNull("homePage", "bannerPic")
 val bannerDesc = bannerCSS?.selectFirst("h4")?.ownText()
 val bannerVideoCodeScript = parseBody.select("script")
     .firstOrNull{ it.data().contains("watch?v=")}
@@ -59,7 +59,7 @@ if (bannerVideoCode == null) {
         }
     }
 }
-bannerVideoCode.logIfParseNull("homePageVer2", "bannerVideoCode")
+bannerVideoCode.logIfParseNull("homePage", "bannerVideoCode")
 val banner = if (bannerTitle != null && bannerPic != null) {
     HomePage.Banner(
         title = bannerTitle, description = bannerDesc,

@@ -70,10 +70,8 @@
     <string name="about">关于</string>
     <string name="check_update">检查更新</string>
     <string name="new_version_found">已发现新版本</string>
-    <string name="update_from_backup_source">（此更新来自临时镜像仓库，主仓库账号恢复后将自动切回）</string>
     <string name="poll_vote_thanks">感谢投票，你的选择已记录</string>
     <string name="poll_vote_failed">投票提交失败，请稍后再试</string>
-    <string name="announcement_from_backup_source">（此公告来自临时镜像仓库，主仓库账号恢复后将自动切回）</string>
     <string name="checking_update">检查更新中…</string>
     <string name="update_content">更新内容</string>
     <string name="check_update_failed">检查更新失败，点击重试</string>

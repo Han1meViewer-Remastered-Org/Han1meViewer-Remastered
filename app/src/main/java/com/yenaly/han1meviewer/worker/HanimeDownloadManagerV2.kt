@@ -1,7 +1,7 @@
 package com.yenaly.han1meviewer.worker
 
 import android.util.Log
-import androidx.lifecycle.Observer
+import androidx.lifecycle.asFlow
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkInfo
@@ -19,11 +19,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlin.coroutines.resume
 
 /**
  * 优化后的下载管理器，利用 Channel 和 Semaphore 限制并发下载数，
@@ -311,25 +310,9 @@ object HanimeDownloadManagerV2 {
     }
 
     private suspend fun awaitUniqueWorkFinished(videoCode: String) {
-        suspendCancellableCoroutine { cont ->
-            val liveData = workManager.getWorkInfosForUniqueWorkLiveData(videoCode)
-            val observer = object : Observer<List<WorkInfo>> {
-                override fun onChanged(value: List<WorkInfo>) {
-                    if (value.isEmpty() || value.all { it.state.isFinished }) {
-                        liveData.removeObserver(this)
-                        if (cont.isActive) cont.resume(Unit)
-                    }
-                }
-            }
-            CoroutineScope(Dispatchers.Main).launch {
-                liveData.observeForever(observer)
-            }
-            cont.invokeOnCancellation {
-                CoroutineScope(Dispatchers.Main).launch {
-                    liveData.removeObserver(observer)
-                }
-            }
-        }
+        workManager.getWorkInfosForUniqueWorkLiveData(videoCode)
+            .asFlow()
+            .first { infos -> infos.isEmpty() || infos.all { it.state.isFinished } }
     }
 
     /**
@@ -380,26 +363,13 @@ object HanimeDownloadManagerV2 {
     private suspend fun deleteWork(args: HanimeDownloadWorker.Args) = startWork(args, delete = true)
 
     /**
-     * 通过观察 WorkManager 的 LiveData 来阻塞等待任务完成
+     * 阻塞等待指定 WorkManager 任务结束。取消下载或任务失败也算结束，信号量随之释放。
      */
-    private suspend fun awaitWorkCompletion(videoCode: String, workId: String) =
-        suspendCancellableCoroutine { cont ->
-            val liveData = workManager.getWorkInfosForUniqueWorkLiveData(videoCode)
-            Log.d(TAG, "获取 LiveData：$videoCode")
-            val observer = object : Observer<List<WorkInfo>> {
-                override fun onChanged(value: List<WorkInfo>) {
-                    val info = value.firstOrNull { it.id.toString() == workId } ?: return
-                    if (info.state.isFinished) {
-                        Log.d(TAG, "任务完成，移除 observer：$videoCode")
-                        liveData.removeObserver(this)
-                        cont.resume(Unit)
-                    }
-                }
+    private suspend fun awaitWorkCompletion(videoCode: String, workId: String) {
+        workManager.getWorkInfosForUniqueWorkLiveData(videoCode)
+            .asFlow()
+            .first { infos ->
+                infos.firstOrNull { it.id.toString() == workId }?.state?.isFinished == true
             }
-            CoroutineScope(Dispatchers.Main).launch {
-                liveData.observeForever(observer)
-                Log.d(TAG, "添加 observer：$videoCode")
-            }
-            cont.invokeOnCancellation { liveData.removeObserver(observer) }
-        }
+    }
 }

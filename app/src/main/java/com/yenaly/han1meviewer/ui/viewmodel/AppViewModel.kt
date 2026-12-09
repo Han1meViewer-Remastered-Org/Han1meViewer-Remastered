@@ -49,7 +49,6 @@ object AppViewModel : YenalyViewModel(application), IHCsrfToken {
         WorkManager.getInstance(application).pruneWork()
 
         viewModelScope.launch(Dispatchers.IO) {
-            // HanimeDownloadManager.init()
             HanimeDownloadManagerV2.init()
         }
 

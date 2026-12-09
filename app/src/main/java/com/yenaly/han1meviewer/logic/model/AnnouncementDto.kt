@@ -25,11 +25,6 @@ data class AnnouncementDto(
     val isActive: Boolean = false,
     val actionUrl: String? = null,
     /**
-     * ⚠️ 临时应急字段：标注这条公告来自主仓库（"primary"）还是临时镜像仓库（"backup"）的
-     * announcements.json，由两边仓库各自的文件手动维护。主账号恢复、临时仓库归档后可移除。
-     */
-    val origin: String? = null,
-    /**
      * 投放百分比（0~100），不写默认 100 即全量投放。
      * 由客户端按「设备 ID + [rolloutKey]」确定性抽样决定是否展示，
      * 详见 [com.yenaly.han1meviewer.util.Rollout]。
@@ -49,6 +44,5 @@ data class AnnouncementDto(
         imageUrl = imageUrl,
         isActive = isActive,
         actionUrl = actionUrl,
-        origin = origin,
     )
 }

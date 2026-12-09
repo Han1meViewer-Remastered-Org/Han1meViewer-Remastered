@@ -70,10 +70,8 @@
     <string name="about">About</string>
     <string name="check_update">Check Update</string>
     <string name="new_version_found">New Version Found</string>
-    <string name="update_from_backup_source">(This update is from the temporary mirror repo; will switch back automatically once the main repo account is restored)</string>
     <string name="poll_vote_thanks">Thanks for voting, your choice has been recorded</string>
     <string name="poll_vote_failed">Failed to submit your vote, please try again later</string>
-    <string name="announcement_from_backup_source">(This announcement is from the temporary mirror repo; will switch back automatically once the main repo account is restored)</string>
     <string name="checking_update">Checking for Updates…</string>
     <string name="update_content">Update Content</string>
     <string name="check_update_failed">Check for Update Failed. Click to Retry.</string>

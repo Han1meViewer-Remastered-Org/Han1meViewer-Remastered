@@ -17,19 +17,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.decodeFromString
 
 /**
- * 开发路线投票：配置读取（polls.json，走双源）+ 投票提交（Firebase Realtime Database）。
+ * 开发路线投票：配置读取（polls.json）+ 投票提交（Firebase Realtime Database）。
  */
 object PollRepository {
 
     private const val TAG = "Poll"
 
-    /**
-     * ⚠️ 临时应急逻辑：优先查主仓库的 polls.json，失败了才查临时镜像仓库的，
-     * 与更新检测/公告拉取保持一致。主账号恢复、临时仓库归档后可移除对
-     * [HanimeNetwork.githubServiceBackup] 的回退。
-     */
     suspend fun fetchActivePolls(): List<Poll> =
-        withGithubFallback { service -> fetchPollsFrom(service) }?.first ?: emptyList()
+        fetchPollsFrom(HanimeNetwork.githubService) ?: emptyList()
 
     private suspend fun fetchPollsFrom(service: HGitHubService): List<Poll>? = runCatching {
         val response = service.getPolls()

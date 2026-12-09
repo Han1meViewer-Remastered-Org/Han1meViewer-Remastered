@@ -1,16 +1,13 @@
 package com.yenaly.han1meviewer.util
 
 import android.util.Log
-import android.widget.ImageView
-import coil.ImageLoader
-import coil.imageLoader
-import coil.request.ErrorResult
-import coil.request.ImageRequest
-import coil.request.ImageResult
-import com.yenaly.yenaly_libs.utils.applicationContext
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.ImageRequest
+import coil3.request.ImageResult
 import com.yenaly.han1meviewer.logic.network.HDns
+import com.yenaly.yenaly_libs.utils.applicationContext
 import okhttp3.OkHttpClient
-import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 
 @Suppress("NOTHING_TO_INLINE")
@@ -24,7 +21,9 @@ object HImageMeower {
         .build()
 
     private val imageLoader = ImageLoader.Builder(applicationContext)
-        .okHttpClient(okHttpClient)
+        .components {
+            add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
+        }
         .build()
 
     suspend fun execute(data: Any): ImageResult {
@@ -36,19 +35,4 @@ object HImageMeower {
 
     inline fun placeholder(height: Int, width: Int, blur: Int = 8) =
         "https://picsum.photos/$width/$height/?blur=$blur"
-
-    fun ImageView.loadUnhappily(data: Any?, fallbackData: Any?) {
-        Log.d(TAG, "primary: $data, fallback: $fallbackData")
-        val primaryRequest = ImageRequest.Builder(context)
-            .data(data ?: fallbackData)
-            .crossfade(true)
-            .target(this)
-            .listener(object : ImageRequest.Listener {
-                private val ivRef = WeakReference(this@loadUnhappily)
-                override fun onError(request: ImageRequest, result: ErrorResult) {
-                    fallbackData?.let { ivRef.get()?.loadUnhappily(it, null) }
-                }
-            }).build()
-        context.imageLoader.enqueue(primaryRequest)
-    }
 }

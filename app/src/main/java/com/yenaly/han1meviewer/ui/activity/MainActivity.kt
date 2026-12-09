@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavHostController
@@ -49,7 +50,6 @@ import com.yenaly.han1meviewer.ui.screen.home.homepage.HomePageViewModel
 import com.yenaly.han1meviewer.util.showAlertDialog
 import com.yenaly.han1meviewer.videoUrlRegex
 import com.yenaly.yenaly_libs.ActivityManager
-import com.yenaly.yenaly_libs.base.frame.FrameActivity
 import com.yenaly.yenaly_libs.utils.showSnackBar
 import com.yenaly.yenaly_libs.utils.textFromClipboard
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,7 +60,7 @@ import java.util.Locale
  * @author Yenaly Liew
  * @time 2022/06/08 008 17:35
  */
-class MainActivity : FrameActivity(), PermissionRequester {
+class MainActivity : AppCompatActivity(), PermissionRequester {
 
     val viewModel by viewModels<HomePageViewModel>()
 
@@ -261,7 +261,7 @@ class MainActivity : FrameActivity(), PermissionRequester {
     private fun showFindRelatedLinkSnackBar(videoCode: String) {
         showSnackBar(R.string.detect_ha1_related_link_in_clipboard, Snackbar.LENGTH_LONG) {
             setAction(R.string.enter) {
-                showVideoDetailFragment(videoCode)
+                openVideo(videoCode)
             }
         }
     }
@@ -315,7 +315,7 @@ class MainActivity : FrameActivity(), PermissionRequester {
         viewModel.getHomePage()
     }
 
-    fun showVideoDetailFragment(videoCode: String, fileUri: String? = null) {
+    fun openVideo(videoCode: String, fileUri: String? = null) {
         navController.navigateSafely(VideoRoute(videoCode, fileUri))
     }
 

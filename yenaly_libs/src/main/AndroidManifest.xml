@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <application
+        <application
         android:networkSecurityConfig="@xml/http_network_config"
         tools:ignore="UnusedAttribute">
         <!-- 暂时交给app层
@@ -16,11 +16,6 @@
                 android:value="androidx.startup" />
         </provider>
         -->
-        <activity
-            android:name=".base.dialog.YenalyCrashDialogActivity"
-            android:exported="true">
-
-        </activity>
     </application>
 
 </manifest>

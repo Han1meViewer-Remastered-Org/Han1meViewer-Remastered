@@ -66,7 +66,7 @@ val HANIME_LOGIN_URL: String
 
 // github url
 
-const val HA1_GITHUB_URL = "https://github.com/5APU-A340/Han1meViewer-Remastered"
+const val HA1_GITHUB_URL = "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
 
 const val HA1_GITHUB_ISSUE_URL = "$HA1_GITHUB_URL/issues"
 
@@ -74,13 +74,7 @@ const val HA1_GITHUB_FORUM_URL = "$HA1_GITHUB_URL/discussions"
 
 const val HA1_GITHUB_RELEASES_URL = "$HA1_GITHUB_URL/releases"
 
-const val HA1_GITHUB_API_URL = "https://api.github.com/repos/5APU-A340/Han1meViewer-Remastered/"
-
-/**
- * ⚠️ 临时应急源：主账号 5APU-A340 被 GitHub 暂停期间，检查更新与公告拉取的兜底仓库。
- * 主账号恢复且临时仓库归档后应移除本常量及相关 fallback 逻辑。
- */
-const val HA1_GITHUB_API_URL_BACKUP =
+const val HA1_GITHUB_API_URL =
     "https://api.github.com/repos/Han1meViewer-Remastered-Org/Han1meViewer-Remastered/"
 
 /**
@@ -88,8 +82,8 @@ const val HA1_GITHUB_API_URL_BACKUP =
  * 维护者提交/修改该文件即可发布或下架公告，无需 Firebase 写入权限。
  */
 const val HA1_ANNOUNCEMENTS_URL =
-    "https://raw.githubusercontent.com/5APU-A340/Han1meViewer-Remastered/main/announcements.json"
-const val FIREBASE_REALTIME_DATABASE = "https://han1meviewer-86e5f-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    "https://raw.githubusercontent.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered/main/announcements.json"
+
 // for Shared Preference
 
 const val LOGIN_COOKIE = "cookie"

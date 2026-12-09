@@ -92,11 +92,9 @@ android {
         }
     }
     buildFeatures {
-        //noinspection DataBindingWithoutKapt
-        dataBinding = true
         buildConfig = true
         viewBinding = true
-        compose  =  true
+        compose = true
     }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

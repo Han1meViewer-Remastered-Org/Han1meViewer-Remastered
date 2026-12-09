@@ -280,7 +280,7 @@ fun VideoRouteHostScreen(
                 pendingDownloadPrompt = pendingDownloadPrompt,
                 onPendingDownloadPromptChange = { pendingDownloadPrompt = it },
                 onRetry = { viewModel.getHanimeVideo(route.videoCode, route.localUri) },
-                onOpenVideo = { item -> activity.showVideoDetailFragment(item.videoCode) },
+                onOpenVideo = { item -> activity.openVideo(item.videoCode) },
                 onOpenArtist = actions::openArtistSearch,
                 onNavigateToSearch = actions::openTagSearch,
                 onToggleSubscribe = actions::toggleArtistSubscription,
@@ -585,7 +585,7 @@ fun VideoRouteHostScreen(
         relatedItems = relatedItems,
         onHideRelatedInIntroChange = { viewModel.hideRelatedInIntro = it },
         onSideRelatedCollapsedChange = { isSideRelatedCollapsed = it },
-        onOpenVideo = { item -> activity.showVideoDetailFragment(item.videoCode) },
+        onOpenVideo = { item -> activity.openVideo(item.videoCode) },
         mainHostFactory = {
             shell.mainHostView.also { view ->
                 (view.parent as? ViewGroup)?.removeView(view)

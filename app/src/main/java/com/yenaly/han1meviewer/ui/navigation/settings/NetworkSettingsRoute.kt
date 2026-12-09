@@ -541,7 +541,7 @@ private fun testCustomMirrorSite(context: Context, homeUrl: String, appendPath: 
 
             val apiBaseUrl = buildCustomMirrorApiBaseUrl(homeUrl, appendPath)
             val watchTestResult = testCustomMirrorWatchUrl(context, apiBaseUrl)
-            when (val parseResult = response.body.use { Parser.homePageVer2(it) }) {
+            when (val parseResult = response.body.use { Parser.homePage(it) }) {
                 is WebsiteState.Success -> if (watchTestResult == null) {
                     context.getString(
                         R.string.custom_mirror_site_test_success,

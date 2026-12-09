@@ -41,9 +41,9 @@ object Parser {
 
     fun extractTokenFromLoginPage(body: ResponseBody): String = parseCsrfToken(body.toHtmlBody())
 
-    fun homePageVer2(body: String): WebsiteState<HomePage> = parseHomePage(body.toHtmlBody())
+    fun homePage(body: String): WebsiteState<HomePage> = parseHomePage(body.toHtmlBody())
 
-    fun homePageVer2(body: ResponseBody): WebsiteState<HomePage> = parseHomePage(body.toHtmlBody())
+    fun homePage(body: ResponseBody): WebsiteState<HomePage> = parseHomePage(body.toHtmlBody())
 
     fun hanimeSearch(body: String): PageLoadingState<MutableList<HanimeInfo>> =
         parseHanimeSearch(body.toHtmlBody())
@@ -51,10 +51,10 @@ object Parser {
     fun hanimeSearch(body: ResponseBody): PageLoadingState<MutableList<HanimeInfo>> =
         parseHanimeSearch(body.toHtmlBody())
 
-    fun hanimeVideoVer2(body: String): VideoLoadingState<HanimeVideo> =
+    fun hanimeVideo(body: String): VideoLoadingState<HanimeVideo> =
         parseHanimeVideo(body.toHtmlBody())
 
-    fun hanimeVideoVer2(body: ResponseBody): VideoLoadingState<HanimeVideo> =
+    fun hanimeVideo(body: ResponseBody): VideoLoadingState<HanimeVideo> =
         parseHanimeVideo(body.toHtmlBody())
 
     fun hanimePreview(body: String): WebsiteState<HanimePreview> =

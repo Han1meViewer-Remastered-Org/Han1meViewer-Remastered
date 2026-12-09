@@ -3,6 +3,8 @@ package com.yenaly.han1meviewer.worker
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.content.Context
+import coil3.request.SuccessResult
+import coil3.toBitmap
 import android.content.pm.ServiceInfo
 import android.os.ParcelFileDescriptor
 import android.os.Build
@@ -582,10 +584,11 @@ class HanimeDownloadWorker(
     private fun CoroutineScope.updateCoverImage(entity: HanimeDownloadEntity) {
         launch {
             val imgRes = HImageMeower.execute(entity.coverUrl)
+            val bitmap = (imgRes as? SuccessResult)?.image?.toBitmap()
             val (os, uri) = SafFileManager.openOutputStreamForCover(
                 context, entity.videoCode, entity.title
             )
-            val isSuccess = os?.use { out -> imgRes.drawable?.saveTo(out) == true } ?: false
+            val isSuccess = os?.use { out -> bitmap?.saveTo(out) == true } ?: false
             if (isSuccess && uri != null) {
                 val coverUriStr = uri.toString()
                 withContext(Dispatchers.IO) {

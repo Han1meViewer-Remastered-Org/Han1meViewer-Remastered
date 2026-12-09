@@ -15,10 +15,6 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
-    buildFeatures {
-        //noinspection DataBindingWithoutKapt
-        dataBinding = true
-    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -51,18 +47,14 @@ kotlin {
 }
 dependencies {
 
-    implementation(libs.recyclerview)
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.coroutines.android)
 
-    implementation(libs.navigation.fragment.ktx)
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
-    implementation(libs.preference.ktx)
     implementation(libs.startup.runtime)
-    implementation(libs.gson)
 
     testImplementation(libs.junit)
 
