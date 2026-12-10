@@ -30,12 +30,11 @@ groupTopLevelComments(allCommentsClass).forEach { child: Element ->
         .throwIfParseNull("comments", "date")
     val content = textClass.getOrNull(1)?.text()
         .throwIfParseNull("comments", "content")
-    val hasMoreReplies = child.selectFirst("div[class^=load-replies-btn]") != null
+    val hasMoreReplies = child.replyButton() != null
     val thumbUp = child.getElementById("comment-like-form-wrapper")
         ?.select("span[style]")?.getOrNull(1)
         ?.text()?.toIntOrNull()
-    val id = child.selectFirst("div[id^=reply-section-wrapper]")
-        ?.id()?.substringAfterLast("-")
+    val id = child.commentThreadId()
 
     val foreignId = child.getElementById("foreign_id")?.attr("value")
     val isPositive = child.getElementById("is_positive")?.attr("value")
@@ -64,7 +63,7 @@ groupTopLevelComments(allCommentsClass).forEach { child: Element ->
         unlikeCommentStatus == "1",
     )
     val regex = """\d+""".toRegex()
-    val replyCountText = child.select("div.load-replies-btn").text()
+    val replyCountText = child.replyButton()?.text().orEmpty()
     val replyCount = regex.find(replyCountText)?.value?.toInt()
     val reportRedirectUrl = ""
     val reportableId = child.select("span.report-btn").first()?.attr("data-reportable-id")
@@ -130,21 +129,80 @@ private fun groupTopLevelComments(parent: Element?): List<Element> {
     return groups
 }
 
+/**
+ * 回复区有时会把已经展开的子回复和「查看 N 则回复」放在同一个兄弟节点里。
+ * 那个节点里也有 comment-index-text。若因此把它当成下一条评论的开头，
+ * 按钮上的条数会留在错误的评论上，点进去请求到的是一条没有回复的评论。
+ */
 private fun Element.isTrailingReplyNode(): Boolean {
     if (id().startsWith("reply-section-wrapper") || id().startsWith("reply-start")) return true
     if (className().startsWith("load-replies-btn")) return true
-    if (selectFirst(".comment-index-text") != null) return false
-    return selectFirst("[id^=reply-section-wrapper], [id^=reply-start], [class^=load-replies-btn]") != null
+    return selectFirst("[id^=reply-section-wrapper], [id^=reply-start], [class^=load-replies-btn], .load-replies-btn") != null
+}
+
+private fun Element.replyButton(): Element? =
+    selectFirst("[class^=load-replies-btn], .load-replies-btn")
+
+/**
+ * 条数显示在按钮上，请求要用这个按钮对应的评论串。
+ * 只取回复区里第一个按钮，避免嵌进去的子回复按钮把 id 换成另一条评论。
+ */
+private fun Element.commentThreadId(): String? {
+    val button = replyButton()
+    if (button != null) {
+        numericAttr(button, "data-comment-id")?.let { return it }
+        numericAttr(button, "data-id")?.let { return it }
+        numericAttr(button, "data-reply-comment-id")?.let { return it }
+        val action = listOf(
+            button.attr("onclick"),
+            button.attr("data-url"),
+            button.attr("href"),
+        ).joinToString(" ")
+        Regex("""(?:loadReplies|reply-comment-id|comment_id|comment-id)\D+(\d+)""")
+            .find(action)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.let { return it }
+        generateSequence(button) { it.parent() }
+            .firstNotNullOfOrNull { node ->
+                node.id()
+                    .takeIf { it.startsWith("reply-section-wrapper-") }
+                    ?.substringAfter("reply-section-wrapper-")
+                    ?.takeIf { it.isNotBlank() }
+            }
+            ?.let { return it }
+    }
+    return wrapperId(this)
+}
+
+private fun numericAttr(element: Element, name: String): String? =
+    element.attr(name).takeIf { value -> value.isNotBlank() && value.all { it.isDigit() } }
+
+private fun wrapperId(element: Element?): String? {
+    if (element == null) return null
+    val carrier = if (element.id().startsWith("reply-section-wrapper-")) {
+        element
+    } else {
+        element.selectFirst("[id^=reply-section-wrapper-]")
+    } ?: return null
+    return carrier.id().substringAfter("reply-section-wrapper-").takeIf { it.isNotBlank() }
 }
 
 private fun JSONObject.replyHtml(): String {
     if (!has("replies") || isNull("replies")) return ""
-    return get("replies").toString()
+    val value = get("replies")
+    if (value is JSONObject) {
+        listOf("html", "content", "comments", "replies").forEach { key ->
+            if (value.has(key) && !value.isNull(key)) return value.get(key).toString()
+        }
+    }
+    return value.toString()
 }
 
 private fun collectReplies(root: Element, out: MutableList<VideoComments.VideoComment>) {
     val children = root.children()
     if (children.isEmpty()) return
+    val before = out.size
     val wrapped = children.filter { child ->
         child.selectFirst("img") != null &&
             child.getElementsByClass("comment-index-text").isNotEmpty()
@@ -167,7 +225,7 @@ private fun collectReplies(root: Element, out: MutableList<VideoComments.VideoCo
             appendReply(out, block, post)
             block.select("div[id^=reply-start]").forEach { collectReplies(it, out) }
         }
-        return
+        if (out.size > before) return
     }
     var index = 0
     while (index < children.size) {
@@ -188,6 +246,12 @@ private fun collectReplies(root: Element, out: MutableList<VideoComments.VideoCo
         basic.select("div[id^=reply-start]").forEach { collectReplies(it, out) }
         post?.select("div[id^=reply-start]")?.forEach { collectReplies(it, out) }
         index += 2
+    }
+    // 回复有时和一级评论一样，是连续的兄弟节点，不是两两成对的包裹层。
+    if (out.size == before) {
+        groupTopLevelComments(root).forEach { group ->
+            appendReply(out, group, group)
+        }
     }
 }
 
