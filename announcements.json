@@ -1,11 +1,22 @@
 [
   {
+    "title": "Han1meViewer 重制版 v1.1.7 更新详情",
+    "content": "v1.1.7 更新内容：\n1. 评论和回复按当前页面结构解析：网站把每条评论放进独立评论块后，评论列表会显示全部评论，回复条数和点开后的内容对应原来那条评论。回复区里嵌了子回复时，点进去不再是空列表；\n2. 评论列表更稳：重新加载评论时，旧请求不会盖住新结果。点赞按评论本身匹配。重复评论不会因为列表标识冲突而崩溃。评论时间文字不完整时，排序不再出错；\n3. 使用情况统计说明改为明确可选：设置里和首次启动的说明写明此项并非必选，即使拒绝，应用功能仍可正常使用；\n4. User-Agent 含有请求头不接受的字符时，不再在发出请求前崩溃；\n5. 修掉若干会闪退的情况：列表出现重复项、下载长度异常、视频页底部间距为负、删除列表项时位置已经失效，以及系统索取前台服务信息时下载和更新任务崩溃。从更高版本装回较低版本时，本地数据库不再因为降级直接打不开；\n6. 快速离开再进入播放时，会等上一次播放器释放完成后再创建新的播放器；\n7. 检查更新只查询当前仓库。\n本重制版使用独立签名与独立包名，仅作维护与兼容性增强之用，与原作者及其服务无隶属关系。\n仓库：https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered",
+    "positiveText": "前往仓库",
+    "negativeText": "知道了",
+    "timestamp": 1798416000,
+    "priority": 0,
+    "imageUrl": null,
+    "isActive": true,
+    "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
+  },
+  {
     "title": "Han1meViewer 重制版 v1.1.5 更新详情",
     "content": "v1.1.5 更新内容：\n1. 修复 Cloudflare 验证误判成功：部分网络环境下验证按钮还没出现，应用就把残留 Cookie 当成验证通过并退回错误页。现在会清掉已失效的旧 Cookie，只接受本次新产生的验证结果；验证页改用与系统 WebView 一致的浏览器标识，避免挑战页加载了但验证组件不出现；\n2. 连不上时给出可操作的排查引导：DNS / 超时 / 连接失败时，会提示可在设置→网络开启内置 Hosts 或更换镜像站点，首页错误页可直接进入网络设置；\n3. 公告 / 投票支持按百分比灰度投放：可只向一部分设备展示指定公告或投票，同一设备结果稳定，不同条目互相独立；\n4. 补齐主导航页面统计：首页、视频、搜索、预览等核心页面会正确上报屏幕名，不再大量显示为未识别；\n5. 新增已下载列表搜索：已下载页可按标题、番号、画质、分组名筛选，搜索时分组默认展开。\n本重制版使用独立签名与独立包名，仅作维护与兼容性增强之用，与原作者及其服务无隶属关系。\n仓库：https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered",
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1794096000,
-    "priority": 0,
+    "priority": 1,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -16,7 +27,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1785974400,
-    "priority": 1,
+    "priority": 2,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -27,7 +38,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1785628800,
-    "priority": 2,
+    "priority": 3,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -38,7 +49,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1784822400,
-    "priority": 3,
+    "priority": 4,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -49,7 +60,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1784678400,
-    "priority": 4,
+    "priority": 5,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
