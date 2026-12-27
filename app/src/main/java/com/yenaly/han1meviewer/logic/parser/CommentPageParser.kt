@@ -119,13 +119,18 @@ return WebsiteState.Success(VideoComments(replyList.distinctBy { it.stableKey }.
 }
 
 /**
- * 没有子回复的评论是 4 个连续节点。有子回复时，回复区会再多出一个
- * reply-section-wrapper。固定每 4 个切一段会把这个节点分给下一条评论，
- * 按钮上的条数还在，打开时请求到的却是一条没有回复的评论。
+ * 新页面里每条评论是一整块 comment-item-block，块里都带 reply-section-wrapper。
+ * 若仍按旧的 4 节点切分，后面的评论会被当成回复区并进第一条，
+ * 列表只剩一条，回复条数和真正请求的评论也会对不上。
+ *
+ * 旧页面没有这种整块结构：没有子回复的评论是 4 个连续节点。
+ * 有子回复时，回复区会再多出一个 reply-section-wrapper。
  */
 private fun groupTopLevelComments(parent: Element?): List<Element> {
     val children = parent?.children()?.toList() ?: return emptyList()
     if (children.isEmpty()) return emptyList()
+    val blocks = children.filter { it.hasClass("comment-item-block") }
+    if (blocks.isNotEmpty()) return blocks
     val groups = mutableListOf<Element>()
     var index = 0
     while (index < children.size) {
@@ -147,6 +152,7 @@ private fun groupTopLevelComments(parent: Element?): List<Element> {
  * 按钮上的条数会留在错误的评论上，点进去请求到的是一条没有回复的评论。
  */
 private fun Element.isTrailingReplyNode(): Boolean {
+    if (hasClass("comment-item-block")) return false
     if (id().startsWith("reply-section-wrapper") || id().startsWith("reply-start")) return true
     if (className().startsWith("load-replies-btn")) return true
     return selectFirst("[id^=reply-section-wrapper], [id^=reply-start], [class^=load-replies-btn], .load-replies-btn") != null
@@ -160,9 +166,11 @@ private fun Element.replyButton(): Element? =
  * 只取回复区里第一个按钮，避免嵌进去的子回复按钮把 id 换成另一条评论。
  */
 private fun Element.commentThreadId(): String? {
+    numericAttr(this, "data-comment-id")?.let { return it }
     val button = replyButton()
     if (button != null) {
         numericAttr(button, "data-comment-id")?.let { return it }
+        numericAttr(button, "data-commentid")?.let { return it }
         numericAttr(button, "data-id")?.let { return it }
         numericAttr(button, "data-reply-comment-id")?.let { return it }
         val action = listOf(

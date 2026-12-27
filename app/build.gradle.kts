@@ -104,6 +104,9 @@ android {
     lint {
         disable += setOf("EnsureInitializerMetadata")
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     namespace = "com.yenaly.han1meviewer"
 }
 
@@ -214,6 +217,7 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
 
     androidTestImplementation(libs.test.junit)
     androidTestImplementation(libs.test.espresso.core)
