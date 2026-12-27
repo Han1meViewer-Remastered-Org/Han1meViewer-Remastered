@@ -36,7 +36,7 @@ groups.forEach { child: Element ->
             .throwIfParseNull("comments", "date")
         val content = textClass.getOrNull(1)?.text()
             .throwIfParseNull("comments", "content")
-        val hasMoreReplies = child.replyButton() != null
+        val hasMoreReplies = child.ownReplyButton() != null
         val thumbUp = child.getElementById("comment-like-form-wrapper")
             ?.select("span[style]")?.getOrNull(1)
             ?.text()?.toIntOrNull()
@@ -69,7 +69,7 @@ groups.forEach { child: Element ->
             unlikeCommentStatus == "1",
         )
         val regex = """\d+""".toRegex()
-        val replyCountText = child.replyButton()?.text().orEmpty()
+        val replyCountText = child.ownReplyButton()?.text().orEmpty()
         val replyCount = regex.find(replyCountText)?.value?.toIntOrNull()
         val reportRedirectUrl = ""
         val reportableId = child.select("span.report-btn").first()?.attr("data-reportable-id")
@@ -158,16 +158,24 @@ private fun Element.isTrailingReplyNode(): Boolean {
     return selectFirst("[id^=reply-section-wrapper], [id^=reply-start], [class^=load-replies-btn], .load-replies-btn") != null
 }
 
-private fun Element.replyButton(): Element? =
-    selectFirst("[class^=load-replies-btn], .load-replies-btn")
+/**
+ * 只取这条评论自己的回复按钮。回复区展开后，里面还可能嵌着另一条评论的按钮。
+ */
+private fun Element.ownReplyButton(): Element? =
+    select("[class^=load-replies-btn], .load-replies-btn").firstOrNull { button ->
+        button.parents().none { parent ->
+            parent !== this && parent.hasClass("comment-item-block")
+        }
+    }
 
 /**
  * 条数显示在按钮上，请求要用这个按钮对应的评论串。
- * 只取回复区里第一个按钮，避免嵌进去的子回复按钮把 id 换成另一条评论。
+ * 先用评论块自己的编号和回复区，再看自己的按钮，避免嵌进去的子回复按钮把 id 换成另一条评论。
  */
 private fun Element.commentThreadId(): String? {
     numericAttr(this, "data-comment-id")?.let { return it }
-    val button = replyButton()
+    wrapperId(this)?.let { return it }
+    val button = ownReplyButton()
     if (button != null) {
         numericAttr(button, "data-comment-id")?.let { return it }
         numericAttr(button, "data-commentid")?.let { return it }
@@ -203,7 +211,11 @@ private fun wrapperId(element: Element?): String? {
     val carrier = if (element.id().startsWith("reply-section-wrapper-")) {
         element
     } else {
-        element.selectFirst("[id^=reply-section-wrapper-]")
+        element.select("[id^=reply-section-wrapper-]").firstOrNull { wrapper ->
+            wrapper.parents().none { parent ->
+                parent !== element && parent.hasClass("comment-item-block")
+            }
+        }
     } ?: return null
     return carrier.id().substringAfter("reply-section-wrapper-").takeIf { it.isNotBlank() }
 }

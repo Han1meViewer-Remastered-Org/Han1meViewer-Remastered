@@ -1,0 +1,84 @@
+permissions:
+  contents: write
+  actions: read
+name: Publish v1.1.7
+
+on:
+  schedule:
+    # 2026-12-28 02:00 Asia/Shanghai = 2026-12-27 18:00 UTC
+    - cron: '0 18 27 12 *'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check release window
+        if: github.event_name == 'schedule'
+        run: |
+          set -eu
+          now=$(date -u +%s)
+          start=$(date -u -d '2026-12-27 17:00:00' +%s)
+          end=$(date -u -d '2026-12-28 12:00:00' +%s)
+          if [ "$now" -lt "$start" ] || [ "$now" -gt "$end" ]; then
+            echo "Outside the v1.1.7 publish window."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download official CI packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha=$(git rev-parse HEAD)
+          run_id=$(gh run list --workflow official-release-build.yml --commit "$sha" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          test -n "$run_id"
+          mkdir -p dist stage
+          gh run download "$run_id" -n "official-release-$sha" -D dist
+          find dist -name 'Han1meViewer-v1.1.7-release+*.apk' -exec cp {} stage/ \;
+          found=$(find stage -maxdepth 1 -name 'Han1meViewer-v1.1.7-release+*.apk' | wc -l)
+          test "$found" -eq 5
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            match=$(find stage -maxdepth 1 -name "Han1meViewer-v1.1.7-release+*-${abi}.apk" -print -quit)
+            test -n "$match"
+            echo "$match"
+          done
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          apk=$(find stage -maxdepth 1 -name 'Han1meViewer-v1.1.7-release+*-universal.apk' -print -quit)
+          version_code=$(basename "$apk" | sed -n 's/Han1meViewer-v1.1.7-release+\([0-9]*\)-universal\.apk/\1/p')
+          test -n "$version_code"
+          tag="v1.1.7-remastered+$version_code"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --draft=false --latest --title "Han1meViewer-Remastered v1.1.7" --notes-file .github/release/v1.1.7-notes.md
+            gh release upload "$tag" stage/Han1meViewer-v1.1.7-release+*.apk --clobber
+          else
+            gh release create "$tag" stage/Han1meViewer-v1.1.7-release+*.apk --title "Han1meViewer-Remastered v1.1.7" --notes-file .github/release/v1.1.7-notes.md --latest
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+
+      - name: Publish README and announcement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 .github/release/apply-v1.1.7-docs.py "$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md announcements.json
+          if git diff --cached --quiet; then
+            echo "Docs already published."
+          else
+            git commit -m "docs: 发布 v1.1.7，更新 README 与公告"
+            git push origin HEAD:main
+          fi

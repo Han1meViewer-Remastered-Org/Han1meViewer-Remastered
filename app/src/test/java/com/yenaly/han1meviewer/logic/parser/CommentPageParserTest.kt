@@ -31,6 +31,42 @@ class CommentPageParserTest {
     }
 
     @Test
+    fun oldFourNodeCommentsKeepTheirOwnReplyTarget() {
+        val state = parseComments(commentJson(OLD_COMMENT_HTML))
+        val comments = (state as WebsiteState.Success).info.videoComment
+
+        assertEquals(2, comments.size)
+
+        val first = comments[0]
+        assertEquals("Alice", first.username)
+        assertEquals("first comment", first.content)
+        assertEquals("3001", first.id)
+        assertTrue(first.hasMoreReplies)
+        assertEquals(2, first.replyCount)
+        assertEquals("3001", first.replyTargetIdOrNull)
+
+        val second = comments[1]
+        assertEquals("Bob", second.username)
+        assertEquals("second comment", second.content)
+        assertEquals("3002", second.id)
+        assertFalse(second.hasMoreReplies)
+        assertEquals("3002", second.replyTargetIdOrNull)
+    }
+
+    @Test
+    fun nestedReplyButtonDoesNotStealTheParentCommentId() {
+        val state = parseComments(commentJson(NESTED_REPLY_HTML))
+        val comments = (state as WebsiteState.Success).info.videoComment
+
+        assertEquals(1, comments.size)
+        assertEquals("Alice", comments[0].username)
+        assertEquals("4001", comments[0].id)
+        assertEquals("4001", comments[0].replyTargetIdOrNull)
+        assertTrue(comments[0].hasMoreReplies)
+        assertEquals(1, comments[0].replyCount)
+    }
+
+    @Test
     fun newReplyMarkupIsParsedIntoChildComments() {
         val state = parseCommentReplies(replyJson(NEW_REPLY_HTML))
         val replies = (state as WebsiteState.Success).info.videoComment
@@ -107,6 +143,83 @@ class CommentPageParserTest {
       <input name="unlike-comment-status" value="0">
     </div>
     <div id="reply-section-wrapper-1002" class="reply-section-wrapper"></div>
+  </div>
+</div>
+"""
+
+        const val OLD_COMMENT_HTML = """
+<div id="comment-start">
+  <div><img src="https://example.com/a.jpg"></div>
+  <div>
+    <div class="comment-index-text"><a href="https://example.com/user/1">Alice</a><span>1天前</span></div>
+    <div class="comment-index-text">first comment</div>
+  </div>
+  <div id="comment-like-form-wrapper">
+    <span style="color:white">thumb_up</span>
+    <span style="color:gray">3</span>
+    <input id="foreign_id" value="3001">
+    <input id="is_positive" value="1">
+    <input name="comment-like-user-id" value="9">
+    <input name="comment-likes-count" value="3">
+    <input name="comment-likes-sum" value="3">
+    <input name="like-comment-status" value="0">
+    <input name="unlike-comment-status" value="0">
+  </div>
+  <div></div>
+  <div id="reply-section-wrapper-3001" class="reply-section-wrapper">
+    <div class="load-replies-btn" data-commentid="3001">查看 2 则回复</div>
+  </div>
+  <div><img src="https://example.com/b.jpg"></div>
+  <div>
+    <div class="comment-index-text"><a href="https://example.com/user/2">Bob</a><span>1天前</span></div>
+    <div class="comment-index-text">second comment</div>
+  </div>
+  <div id="comment-like-form-wrapper">
+    <span style="color:white">thumb_up</span>
+    <span style="color:gray">1</span>
+    <input id="foreign_id" value="3002">
+    <input id="is_positive" value="1">
+    <input name="comment-like-user-id" value="9">
+    <input name="comment-likes-count" value="1">
+    <input name="comment-likes-sum" value="1">
+    <input name="like-comment-status" value="0">
+    <input name="unlike-comment-status" value="0">
+  </div>
+  <div></div>
+  <div id="reply-section-wrapper-3002" class="reply-section-wrapper"></div>
+</div>
+"""
+
+        const val NESTED_REPLY_HTML = """
+<div id="comment-start">
+  <div class="comment-item-block">
+    <a href="https://example.com/user/1"><img src="https://example.com/a.jpg"></a>
+    <div class="report-btn-wrapper">
+      <div class="comment-index-text"><a href="https://example.com/user/1">Alice</a><span>1天前</span></div>
+      <div class="comment-index-text">parent comment</div>
+      <span class="report-btn" data-reportable-id="4001" data-reportable-type="comment">more_vert</span>
+    </div>
+    <div id="comment-like-form-wrapper">
+      <span style="color:white">thumb_up</span>
+      <span style="color:gray">3</span>
+      <input id="foreign_id" value="4001">
+      <input id="is_positive" value="1">
+      <input name="comment-like-user-id" value="9">
+      <input name="comment-likes-count" value="3">
+      <input name="comment-likes-sum" value="3">
+      <input name="like-comment-status" value="0">
+      <input name="unlike-comment-status" value="0">
+    </div>
+    <div id="reply-section-wrapper-4001" class="reply-section-wrapper">
+      <div class="comment-item-block">
+        <img src="https://example.com/c.jpg">
+        <div class="comment-index-text"><a href="https://example.com/user/3">Carol</a><span>1天前</span></div>
+        <div class="comment-index-text">nested reply</div>
+        <div class="load-replies-btn" data-commentid="4999">查看 3 则回复</div>
+        <div id="reply-section-wrapper-4999" class="reply-section-wrapper"></div>
+      </div>
+      <div class="load-replies-btn" data-commentid="4001">查看 1 则回复</div>
+    </div>
   </div>
 </div>
 """

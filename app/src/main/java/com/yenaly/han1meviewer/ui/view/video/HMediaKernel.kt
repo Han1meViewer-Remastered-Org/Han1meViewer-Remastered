@@ -105,6 +105,8 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
     }
 
     private var _exoPlayer: ExoPlayer? = null
+    private val releaseLock = java.lang.Object()
+    @Volatile private var releasing = false
 
     /**
      * 尽量少用，用了之后容易出bug
@@ -136,6 +138,7 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
         private set
     @OptIn(UnstableApi::class)
     override fun prepare() {
+        waitForRelease()
         if (_exoPlayer != null) {
             Log.w(TAG, "prepare called, but player already exists.")
             return // 防止误调用
@@ -144,6 +147,7 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
         val context = jzvd.context
 
         release()
+        waitForRelease()
         mMediaHandlerThread = HandlerThread("JZVD")
         mMediaHandlerThread.start()
         mMediaHandler = Handler(mMediaHandlerThread.looper)
@@ -283,19 +287,38 @@ class ExoMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), Player.Listener, HMed
         val player = _exoPlayer ?: return
         val playerHandler = mMediaHandler ?: return
         val handlerThread = mMediaHandlerThread ?: return
+        synchronized(releaseLock) {
+            if (releasing) return
+            releasing = true
+        }
         _exoPlayer = null
         val surface = videoSurface
         videoSurface = null
         SAVED_SURFACE = null
         playerHandler.post {
-            playerHandler.removeCallbacks(samplePlayback)
-            player.setVideoSurface(null)
-            player.release() // release 不能放到主线程里，界面会卡顿
-            surface?.release()
-            handlerThread.quit()
-            cachedPosition = 0L
-            cachedDuration = 0L
-            cachedPlayWhenReady = false
+            try {
+                playerHandler.removeCallbacks(samplePlayback)
+                player.setVideoSurface(null)
+                player.release() // release 不能放到主线程里，界面会卡顿
+                surface?.release()
+                handlerThread.quit()
+                cachedPosition = 0L
+                cachedDuration = 0L
+                cachedPlayWhenReady = false
+            } finally {
+                synchronized(releaseLock) {
+                    releasing = false
+                    releaseLock.notifyAll()
+                }
+            }
+        }
+    }
+
+    private fun waitForRelease() {
+        synchronized(releaseLock) {
+            while (releasing) {
+                releaseLock.wait()
+            }
         }
     }
 
