@@ -65,10 +65,17 @@ internal fun hanimeSimplifiedItem(hanimeSearchItem: Element): HanimeInfo? {
     val title = hanimeSearchItem.selectFirst(HtmlSelectors.SIMPLIFIED_TITLE)?.text()
         .logIfParseNull("hanimeSimplifiedItem", "title")
     if (videoCode == null || coverUrl == null || title == null) return null
+    // 新番預告的搜索結果會在封面左上角顯示發佈日期，例如「11月27日」。
+    val uploadTime = hanimeSearchItem
+        .selectFirst("div.video-card-inner > div.hidden-xs")
+        ?.text()
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
     return HanimeInfo(
         title = title,
         coverUrl = coverUrl,
         videoCode = videoCode,
+        uploadTime = uploadTime,
         itemType = HanimeInfo.SIMPLIFIED
     )
 }

@@ -19,6 +19,7 @@ import com.yenaly.han1meviewer.logic.parser.onlineWatchHistoryItems as parseOnli
 import com.yenaly.han1meviewer.logic.parser.parseCommentReplies
 import com.yenaly.han1meviewer.logic.parser.parseComments
 import com.yenaly.han1meviewer.logic.parser.parseCsrfToken
+import com.yenaly.han1meviewer.logic.parser.hanimePreviewFromSearch as parseHanimePreviewFromSearch
 import com.yenaly.han1meviewer.logic.parser.parseHanimePreview
 import com.yenaly.han1meviewer.logic.parser.parseHanimeVideo
 import com.yenaly.han1meviewer.logic.parser.parseHomePage
@@ -62,6 +63,9 @@ object Parser {
 
     fun hanimePreview(body: ResponseBody): WebsiteState<HanimePreview> =
         parseHanimePreview(body.toHtmlBody())
+
+    fun hanimePreviewFromSearch(list: List<HanimeInfo>): HanimePreview =
+        parseHanimePreviewFromSearch(list)
 
     fun myListItems(body: String): PageLoadingState<MyListItems<HanimeInfo>> =
         parseMyListItems(body.toHtmlBody())

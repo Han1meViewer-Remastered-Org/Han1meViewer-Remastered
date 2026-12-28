@@ -42,7 +42,7 @@
     <string name="hanime_list">新番列表</string>
     <string name="latest_hanime_list_monthly">%s 裏番新番列表</string>
     <string name="preview_page_updating">站方正在更新新番預告頁面，請嘗試查看其他月份</string>
-    <string name="preview_page_updating_getchu_hint">站方正在更新新番預告頁面，可先查看 Getchu 新番預告。Getchu 可能需要 VPN 才能正常訪問。</string>
+    <string name="preview_page_updating_getchu_hint">暫無新番預告，可先查看 Getchu 新番預告。Getchu 可能需要 VPN 才能正常訪問。</string>
     <string name="latest_hanime_comment">%s 新番評論區</string>
     <string name="view_getchu_preview">查看 Getchu 預告</string>
     <string name="getchu_preview">Getchu 新番預告</string>

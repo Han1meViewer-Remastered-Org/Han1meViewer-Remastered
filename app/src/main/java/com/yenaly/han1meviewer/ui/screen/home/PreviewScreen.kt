@@ -19,7 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.yenaly.han1meviewer.HanimeConstants.HANIME_URL
 import com.yenaly.han1meviewer.PREVIEW_COMMENT_PREFIX
+import com.yenaly.han1meviewer.Preferences
 import com.yenaly.han1meviewer.logic.model.HanimePreview
 import com.yenaly.han1meviewer.logic.state.WebsiteState
 import com.yenaly.han1meviewer.ui.preview.ComponentPreview
@@ -30,6 +32,7 @@ import com.yenaly.han1meviewer.ui.viewmodel.PreviewCommentPrefetcher
 import com.yenaly.han1meviewer.ui.viewmodel.PreviewViewModel
 import com.yenaly.han1meviewer.ui.navigation.main.shiftMonthCodeForPreview
 import com.yenaly.han1meviewer.ui.screen.home.preview.PreviewContent
+import com.yenaly.han1meviewer.ui.screen.home.preview.currentDateCode as currentMonthCode
 import com.yenaly.han1meviewer.ui.screen.home.preview.PreviewEvent
 import com.yenaly.han1meviewer.ui.screen.home.preview.PreviewImageViewerDialog
 import com.yenaly.han1meviewer.ui.screen.home.preview.PreviewImageViewerState
@@ -109,7 +112,10 @@ fun PreviewScreen(
     }
     var imageViewerState by remember { mutableStateOf<PreviewImageViewerState?>(null) }
     var monthAnimationDirection by remember { mutableIntStateOf(1) }
-    val currentDateCode = routeState.currentDateCode
+    // 主站搜索結果不再按月份區分，數據直接使用搜索結果首頁；評論區仍使用當前自然月。
+    val usesLegacyPreviewPages = Preferences.baseUrl == HANIME_URL[3]
+    val currentMonth = remember { currentMonthCode() }
+    val currentDateCode = if (usesLegacyPreviewPages) routeState.currentDateCode else currentMonth
     val selectedIndex = routeState.selectedIndex
 
     val currentDateLabel = remember(currentDateCode) { toNormalDateLabel(currentDateCode) }
@@ -208,21 +214,34 @@ fun PreviewScreen(
             PreviewEvent.OnOpenGetchuPreview -> onNavigateToGetchuPreview()
             is PreviewEvent.OnOpenComment -> onNavigateToPreviewComment(event.label, event.dateCode)
             PreviewEvent.OnRetryLoad -> {
-                val code = uiState.routeState.currentDateCode
-                previewViewModel.getHanimePreview(code)
-                previewViewModel.preloadPreview(shiftMonthCodeForPreview(code, -1))
-                previewViewModel.preloadPreview(shiftMonthCodeForPreview(code, 1))
-                PreviewCommentPrefetcher.here(commentViewModel).fetch(PREVIEW_COMMENT_PREFIX, code)
+                previewViewModel.getHanimePreview(currentDateCode)
+                if (usesLegacyPreviewPages) {
+                    previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, -1))
+                    previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, 1))
+                }
+                PreviewCommentPrefetcher.here(commentViewModel)
+                    .fetch(PREVIEW_COMMENT_PREFIX, currentDateCode)
             }
         }
     }
 
     LaunchedEffect(currentDateCode) {
         previewViewModel.getHanimePreview(currentDateCode)
-        previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, -1))
-        previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, 1))
+        if (usesLegacyPreviewPages) {
+            previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, -1))
+            previewViewModel.preloadPreview(shiftMonthCodeForPreview(currentDateCode, 1))
+        }
         PreviewCommentPrefetcher.here(commentViewModel).fetch(PREVIEW_COMMENT_PREFIX, currentDateCode)
         routeState = routeState.copy(selectedIndex = 0)
+    }
+
+    // 數據刷新後項目數量可能變少，避免記住的卡片索引越界。
+    LaunchedEffect(previewInfoList.size) {
+        if (previewInfoList.isNotEmpty() &&
+            routeState.selectedIndex !in previewInfoList.indices
+        ) {
+            routeState = routeState.copy(selectedIndex = 0)
+        }
     }
 
     LaunchedEffect(uiState.routeState.selectedIndex, previewInfoList.size) {
@@ -240,6 +259,13 @@ fun PreviewScreen(
         val pagerPage = previewPagerState.currentPage.coerceIn(previewInfoList.indices)
         if (pagerPage != uiState.routeState.selectedIndex) {
             routeState = routeState.copy(selectedIndex = pagerPage)
+        }
+    }
+
+    // 搜索結果只有封面與標題，卡片顯示時再異步補全詳情。
+    LaunchedEffect(currentDateCode, previewPagerState.currentPage, previewInfoList.size) {
+        previewInfoList.getOrNull(previewPagerState.currentPage)?.videoCode?.let { videoCode ->
+            previewViewModel.enrichPreview(currentDateCode, videoCode)
         }
     }
 

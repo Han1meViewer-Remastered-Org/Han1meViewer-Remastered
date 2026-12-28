@@ -47,6 +47,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.yenaly.han1meviewer.HanimeConstants.HANIME_URL
+import com.yenaly.han1meviewer.Preferences
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.exception.HanimeNotFoundException
 import com.yenaly.han1meviewer.logic.model.HanimePreview
@@ -282,18 +284,21 @@ private fun PreviewHeaderSection(
                     )
                 )
         )
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            FilledTonalButton(onClick = onPrev, enabled = canPrev, modifier = Modifier.weight(1f)) {
-                Text(prevLabel)
-            }
-            FilledTonalButton(onClick = onNext, enabled = canNext, modifier = Modifier.weight(1f)) {
-                Text(nextLabel)
+        // 網站改版後搜索結果不再按月份區分，主站暫時隱藏月份切換按鈕。
+        if (Preferences.baseUrl == HANIME_URL[3]) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                FilledTonalButton(onClick = onPrev, enabled = canPrev, modifier = Modifier.weight(1f)) {
+                    Text(prevLabel)
+                }
+                FilledTonalButton(onClick = onNext, enabled = canNext, modifier = Modifier.weight(1f)) {
+                    Text(nextLabel)
+                }
             }
         }
     }
