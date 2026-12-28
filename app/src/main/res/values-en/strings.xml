@@ -47,6 +47,8 @@
     <string name="getchu_preview">Getchu Preview</string>
     <string name="getchu_preview_title">Getchu %s Preview</string>
     <string name="getchu_preview_detail">Getchu Preview Detail</string>
+    <string name="getchu_error_forbidden">Getchu refused access from your current network. Your current IP address may be restricted by Getchu.</string>
+    <string name="getchu_error_network_hint">Network suggestions:\n· Getchu usually cannot be reached directly from mainland China, so turn on a proxy or VPN there\n· If one is already on, switch to another server, such as one in Singapore or the US\n· Avoid Japan servers, as Hanime does not allow access from Japanese IPs\n· Built-in Hosts and mirror sites do not apply to Getchu</string>
     <string name="getchu_sample_images">Sample Images</string>
     <string name="getchu_series">Series Items</string>
     <string name="getchu_product_intro">Product Introduction</string>

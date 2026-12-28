@@ -47,6 +47,8 @@
     <string name="getchu_preview">Getchu 新番预告</string>
     <string name="getchu_preview_title">Getchu %s 新番预告</string>
     <string name="getchu_preview_detail">Getchu 新番详情</string>
+    <string name="getchu_error_forbidden">Getchu 拒绝了当前网络的访问，当前出口 IP 可能被 Getchu 限制。</string>
+    <string name="getchu_error_network_hint">网络环境建议：\n· 中国大陆网络通常无法直连 Getchu，请开启代理或 VPN\n· 已开启时请更换其他节点，可尝试新加坡、美国等地区的节点\n· 请避免使用日本节点，Hanime 不开放日本 IP 访问\n· 「内置 Hosts」和镜像站点对 Getchu 无效</string>
     <string name="getchu_sample_images">样品图</string>
     <string name="getchu_series">系列商品</string>
     <string name="getchu_product_intro">商品介绍</string>

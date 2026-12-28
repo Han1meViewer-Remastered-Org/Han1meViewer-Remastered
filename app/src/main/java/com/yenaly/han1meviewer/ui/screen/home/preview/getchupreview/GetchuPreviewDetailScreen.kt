@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yenaly.han1meviewer.R
 import com.yenaly.han1meviewer.logic.state.PageState
 import com.yenaly.han1meviewer.logic.state.dataOrNull
-import com.yenaly.han1meviewer.pienization
 import com.yenaly.han1meviewer.ui.component.PageContent
 import com.yenaly.han1meviewer.ui.component.isFirstPageEmpty
 import com.yenaly.han1meviewer.ui.component.isFirstPageError
@@ -71,8 +70,12 @@ fun GetchuPreviewDetailScreen(
             isLoading = state.isFirstPageLoading,
             isError = state.isFirstPageError,
             isEmpty = state.isFirstPageEmpty,
-            errorMessage = (state as? PageState.Error)?.throwable?.pienization.toString(),
-            onRetry = { viewModel.getDetail(id) },
+            error = {
+                GetchuErrorContent(
+                    throwable = (state as? PageState.Error)?.throwable,
+                    onRetry = { viewModel.getDetail(id) },
+                )
+            },
             modifier = Modifier.fillMaxSize(),
             loadingMessage = loadingHint
         ) {
