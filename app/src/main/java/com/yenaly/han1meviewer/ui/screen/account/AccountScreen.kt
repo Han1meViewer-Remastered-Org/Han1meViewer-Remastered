@@ -337,13 +337,14 @@ private fun AccountContent(
                     leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
+                    shape = MaterialTheme.shapes.medium,
+                    enabled = account.emailEditable,
                 )
 
                 Button(
                     onClick = { onUpdateProfile(name.trim(), email.trim()) },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isSubmitting && name.isNotBlank() && email.isNotBlank(),
+                    enabled = !isSubmitting && name.isNotBlank() && (!account.emailEditable || email.isNotBlank()),
                 ) {
                     if (isUpdatingProfile) {
                         LoadingIndicator(

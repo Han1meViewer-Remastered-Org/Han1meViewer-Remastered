@@ -523,7 +523,9 @@ class HJzvdStd @JvmOverloads constructor(
     override fun setUp(jzDataSource: JZDataSource?, screen: Int, clazz: Class<*>) {
         super.setUp(jzDataSource, screen, clazz)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        // 未设置时沿用设置页显示的默认 1080P，避免站点加入 4K 后自动播放最高档。
         val preferredQuality = prefs.getString("default_video_quality", null)
+            ?: com.yenaly.han1meviewer.HanimeResolution.RES_1080P
         if (Preferences.disableMobileDataWarning){
             WIFI_TIP_DIALOG_SHOWED = true
         }

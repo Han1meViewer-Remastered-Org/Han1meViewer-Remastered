@@ -165,6 +165,10 @@ private fun buildDiagnosticsSections(
                 Preferences.useBuiltInHosts.asState()
             ),
             DiagnosticsEntry(
+                context.getString(R.string.use_backup_media_cdn),
+                Preferences.useBackupMediaCdn.asState()
+            ),
+            DiagnosticsEntry(
                 context.getString(R.string.diagnostics_custom_mirror),
                 if (Preferences.useCustomMirrorSite) Preferences.customMirrorSite else disabledText,
             ),

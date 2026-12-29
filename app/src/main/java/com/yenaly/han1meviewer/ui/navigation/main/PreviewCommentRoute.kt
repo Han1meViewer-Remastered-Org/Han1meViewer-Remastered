@@ -96,22 +96,6 @@ fun PreviewCommentRouteScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.postCommentFlow.collect { state ->
-            if (state is WebsiteState.Success) {
-                viewModel.getComment(PREVIEW_COMMENT_PREFIX, route.dateCode)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.postReplyFlow.collect { state ->
-            if (state is WebsiteState.Success) {
-                viewModel.getComment(PREVIEW_COMMENT_PREFIX, route.dateCode)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
         viewModel.commentLikeFlow.collect { state ->
             if (state is WebsiteState.Success) {
                 viewModel.handleCommentLike(state.info)
@@ -170,7 +154,7 @@ fun PreviewCommentRouteScreen(
                     viewModel.reportComment(
                         reason.reasonKey ?: reason.value,
                         viewModel.currentUserId,
-                        "${Preferences.baseUrl}watch?v=${viewModel.code}",
+                        "${Preferences.baseUrl}previews/${route.dateCode}",
                         comment.reportableType,
                         comment.reportableId,
                     )
@@ -221,6 +205,8 @@ fun PreviewCommentRouteScreen(
             isPreviewCommentPrefetched = hasPrefetchedComments,
             isAlreadyLogin = Preferences.isAlreadyLogin,
             onRefresh = { viewModel.getComment(PREVIEW_COMMENT_PREFIX, route.dateCode) },
+            moreCommentsState = viewModel.moreCommentsState.collectAsStateWithLifecycle().value,
+            onLoadMore = viewModel::loadMoreComments,
             onReply = { comment, text ->
                 if (!Preferences.isAlreadyLogin) return@CommentScreen
                 val replyTargetId = comment.replyTargetIdOrNull
@@ -236,7 +222,7 @@ fun PreviewCommentRouteScreen(
                 viewModel.reportComment(
                     reason.reasonKey ?: reason.value,
                     viewModel.currentUserId,
-                    "${Preferences.baseUrl}watch?v=${viewModel.code}",
+                    "${Preferences.baseUrl}previews/${route.dateCode}",
                     comment.reportableType,
                     comment.reportableId,
                 )

@@ -2,6 +2,8 @@ package com.yenaly.han1meviewer.ui.view.video
 
 import cn.jzvd.JZDataSource
 import com.yenaly.han1meviewer.ResolutionLinkMap
+import com.yenaly.han1meviewer.logic.network.interceptor.mediaReferer
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class HanimeDataSource : JZDataSource {
 
@@ -17,7 +19,13 @@ class HanimeDataSource : JZDataSource {
             urlsList.addAll(map.entries as Set<Map.Entry<Any?, Any?>>)
         }
         this.title = title
-        this.headerMap = hashMapOf()
+        this.headerMap = hashMapOf<String, String>().apply {
+            // 本地文件和 Getchu 预告视频不带 Hanime 站点的 Referer。
+            val host = resolutionLinkMap.values.firstOrNull()?.link?.toHttpUrlOrNull()?.host
+            if (host != null && host != "getchu.com" && !host.endsWith(".getchu.com")) {
+                mediaReferer()?.let { put("Referer", it) }
+            }
+        }
         this.looping = false
         this.objects = null
     }

@@ -13,6 +13,7 @@ import com.yenaly.han1meviewer.logic.exception.IPBlockedException
 import com.yenaly.han1meviewer.logic.exception.LoginStateExpiredException
 import com.yenaly.han1meviewer.logic.exception.ParseException
 import com.yenaly.han1meviewer.promptLoginExpired
+import com.yenaly.han1meviewer.replaceBackupMediaCdnHost
 import com.yenaly.han1meviewer.logic.model.CommentPlace
 import com.yenaly.han1meviewer.logic.model.CreatorSort
 import com.yenaly.han1meviewer.logic.model.HanimePreview
@@ -187,7 +188,7 @@ object NetworkRepo {
         userId: String,
         csrfToken: String?,
         name: String,
-        email: String,
+        email: String?,
     ) = websiteIOFlow(
         request = {
             HanimeNetwork.myListService.updateUserAccountProfile(
@@ -295,8 +296,13 @@ object NetworkRepo {
         videoCode: String,
         position: Int,
         token: String?,
+        playlistItemId: String? = null,
     ) = websiteIOFlow(
         request = {
+            if (playlistItemId != null) return@websiteIOFlow HanimeNetwork.myListService.deletePlaylistItem(
+                itemId = playlistItemId,
+                csrfToken = token,
+            )
             when (typeOrCode) {
                 is String ->
                     HanimeNetwork.myListService.deleteMyListItems(
@@ -316,6 +322,13 @@ object NetworkRepo {
         }
     ) { deleteBody ->
         val jsonObject = JSONObject(deleteBody)
+        if (playlistItemId != null) {
+            return@websiteIOFlow if (jsonObject.optBoolean("success", false)) {
+                WebsiteState.Success(position)
+            } else {
+                WebsiteState.Error(IllegalStateException("cannot delete it ?!"))
+            }
+        }
         val returnVideoCode = jsonObject.get("video_id").toString()
         if (videoCode == returnVideoCode) {
             return@websiteIOFlow WebsiteState.Success(position)
@@ -440,6 +453,11 @@ object NetworkRepo {
         action = Parser::comments
     )
 
+    fun getMoreComments(type: String, code: String, offset: Int) = websiteIOFlow(
+        request = { HanimeNetwork.commentService.getComments(type, code, offset) },
+        action = Parser::commentsPage
+    )
+
     fun getCommentReply(commentId: String) = websiteIOFlow(
         request = { HanimeNetwork.commentService.getCommentReply(commentId) },
         action = Parser::commentReply
@@ -460,7 +478,7 @@ object NetworkRepo {
         }
     ) {
         Log.d("post_comment_body", it)
-        return@websiteIOFlow WebsiteState.Success(Unit)
+        return@websiteIOFlow WebsiteState.Success(Parser.postedComment(it))
     }
 
     fun postCommentReply(
@@ -661,7 +679,7 @@ object NetworkRepo {
     ) = flow {
         val requestResult = request.invoke()
         requestResult.throwIfSessionRejected()
-        val resultBody = requestResult.body()?.string()
+        val resultBody = requestResult.body()?.string()?.replaceBackupMediaCdnHost()
         val permitted = permittedSuccessCode?.contains(requestResult.code()) == true
         if ((permitted || requestResult.isSuccessful)) {
             emit(action.invoke(resultBody ?: EMPTY_STRING))

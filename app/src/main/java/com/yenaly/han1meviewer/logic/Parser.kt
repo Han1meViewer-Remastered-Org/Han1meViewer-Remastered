@@ -18,6 +18,8 @@ import com.yenaly.han1meviewer.logic.parser.myPlayListItems as parseMyPlayListIt
 import com.yenaly.han1meviewer.logic.parser.onlineWatchHistoryItems as parseOnlineWatchHistoryItems
 import com.yenaly.han1meviewer.logic.parser.parseCommentReplies
 import com.yenaly.han1meviewer.logic.parser.parseComments
+import com.yenaly.han1meviewer.logic.parser.parseCommentsPage
+import com.yenaly.han1meviewer.logic.parser.parsePostedComment
 import com.yenaly.han1meviewer.logic.parser.parseCsrfToken
 import com.yenaly.han1meviewer.logic.parser.hanimePreviewFromSearch as parseHanimePreviewFromSearch
 import com.yenaly.han1meviewer.logic.parser.parseHanimePreview
@@ -114,6 +116,10 @@ object Parser {
         parseMySubscriptions(body.toHtmlBody())
 
     fun comments(body: String): WebsiteState<VideoComments> = parseComments(body)
+
+    fun commentsPage(body: String): WebsiteState<VideoComments> = parseCommentsPage(body)
+
+    fun postedComment(body: String) = parsePostedComment(body)
 
     fun commentReply(body: String): WebsiteState<VideoComments> = parseCommentReplies(body)
 

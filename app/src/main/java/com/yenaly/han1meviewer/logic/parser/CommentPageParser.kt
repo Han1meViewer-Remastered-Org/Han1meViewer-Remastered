@@ -3,6 +3,7 @@ package com.yenaly.han1meviewer.logic.parser
 import android.annotation.SuppressLint
 import android.util.Log
 import com.yenaly.han1meviewer.logic.exception.ParseException
+import com.yenaly.han1meviewer.logic.model.PostedComment
 import com.yenaly.han1meviewer.logic.model.VideoComments
 import com.yenaly.han1meviewer.logic.state.WebsiteState
 import org.json.JSONObject
@@ -19,9 +20,48 @@ val commentBody = jsonObject.get("comments").toString()
 val parseBody = Jsoup.parse(commentBody).body()
 val csrfToken = parseBody.selectFirst(HtmlSelectors.CSRF_TOKEN)?.attr("value")
 val currentUserId = parseBody.selectFirst("input[name=comment-user-id]")?.attr("value")
-val commentList = mutableListOf<VideoComments.VideoComment>()
 val allCommentsClass = parseBody.getElementById("comment-start")
 val groups = groupTopLevelComments(allCommentsClass)
+val deduplicated = parseCommentGroups(groups)
+val sentinel = parseBody.getElementById("comment-scroll-sentinel")
+val nextOffset = sentinel
+    ?.takeIf { it.attr("data-has-more") == "1" }
+    ?.attr("data-next-offset")?.toIntOrNull()
+Log.d("commentList", deduplicated.toString())
+return WebsiteState.Success(
+    VideoComments(
+        deduplicated,
+        currentUserId,
+        csrfToken,
+        nextOffset
+    )
+)
+}
+
+internal fun parseCommentsPage(body: String): WebsiteState<VideoComments> {
+    val jsonObject = JSONObject(body)
+    val itemsHtml = if (jsonObject.isNull("items_html")) "" else jsonObject.optString("items_html")
+    val groups = Jsoup.parse(itemsHtml).body().children()
+        .filter { it.hasClass("comment-item-block") }
+    val comments = parseCommentGroups(groups)
+    val nextOffset = if (jsonObject.optBoolean("has_more", false)) {
+        jsonObject.optInt("next_offset", -1).takeIf { it >= 0 }
+    } else null
+    return WebsiteState.Success(VideoComments(comments, nextOffset = nextOffset))
+}
+
+/** createComment 响应里的 single_video_comment 是新评论的 HTML。 */
+internal fun parsePostedComment(body: String): PostedComment = runCatching {
+    val json = JSONObject(body)
+    val count = json.optInt("comment_count", -1).takeIf { it >= 0 }
+    val block = Jsoup.parse(json.optString("single_video_comment")).body()
+        .selectFirst(".comment-item-block")
+    val comment = block?.let { runCatching { parseCommentGroups(listOf(it)).firstOrNull() }.getOrNull() }
+    PostedComment(comment, count)
+}.getOrDefault(PostedComment())
+
+private fun parseCommentGroups(groups: List<Element>): MutableList<VideoComments.VideoComment> {
+val commentList = mutableListOf<VideoComments.VideoComment>()
 var skippedCount = 0
 
 groups.forEach { child: Element ->
@@ -56,7 +96,7 @@ groups.forEach { child: Element ->
         val post = VideoComments.VideoComment.POST(
             foreignId.logIfParseNull("comments", "foreignId", loginNeeded = true),
             isPositive == "1",
-            likeUserId.logIfParseNull("comments", "likeUserId", loginNeeded = true),
+            likeUserId,
             commentLikesCount?.toIntOrNull().logIfParseNull(
                 "comments",
                 "commentLikesCount", loginNeeded = true
@@ -93,15 +133,7 @@ groups.forEach { child: Element ->
 if (groups.isNotEmpty() && commentList.isEmpty() && skippedCount > 0) {
     throw ParseException("all top-level comment blocks failed to parse")
 }
-val deduplicated = commentList.distinctBy { it.stableKey }.toMutableList()
-Log.d("commentList", deduplicated.toString())
-return WebsiteState.Success(
-    VideoComments(
-        deduplicated,
-        currentUserId,
-        csrfToken
-    )
-)
+return commentList.distinctBy { it.stableKey }.toMutableList()
 }
 
 internal fun parseCommentReplies(body: String): WebsiteState<VideoComments> {
@@ -240,6 +272,15 @@ private fun collectReplies(
     val children = root.children()
     if (children.isEmpty()) return
     val before = out.size
+    // 新版回复是一条一个 div[data-reply-id]，点赞表单也在同一个节点里。
+    val replyBlocks = children.filter { it.hasAttr("data-reply-id") }
+    if (replyBlocks.isNotEmpty()) {
+        replyBlocks.forEach { block ->
+            appendReply(out, block, block, block.attr("data-reply-id").takeIf { it.isNotBlank() })
+            block.select("div[id^=reply-start]").forEach { collectReplies(it, out, visited) }
+        }
+        return
+    }
     val wrapped = children.filter { child ->
         child.selectFirst("img") != null &&
             child.getElementsByClass("comment-index-text").isNotEmpty()
@@ -296,6 +337,7 @@ private fun appendReply(
     out: MutableList<VideoComments.VideoComment>,
     basicClass: Element?,
     postClass: Element?,
+    replyId: String? = null,
 ) {
     if (basicClass == null) return
     try {
@@ -309,9 +351,18 @@ private fun appendReply(
             .throwIfParseNull("commentReply", "date")
         val content = textClass.getOrNull(1)?.text()
             .throwIfParseNull("commentReply", "content")
-        val thumbUp = postClass
-            ?.select("span[style]")?.getOrNull(1)
-            ?.text()?.toIntOrNull()
+        val thumbUp = if (replyId != null) {
+            postClass?.selectFirst("input[name=comment-likes-count]")
+                ?.attr("value")?.trim()?.toIntOrNull()
+                ?: postClass?.select("span")
+                    ?.firstOrNull { it.text().trim() == "thumb_up" }
+                    ?.nextElementSibling()
+                    ?.text()?.trim()?.toIntOrNull()
+        } else {
+            postClass
+                ?.select("span[style]")?.getOrNull(1)
+                ?.text()?.toIntOrNull()
+        }
         val foreignId = postClass?.getElementById("foreign_id")?.attr("value")
         val isPositive = postClass?.getElementById("is_positive")?.attr("value")
         val likeUserId = postClass?.selectFirst("input[name=comment-like-user-id]")?.attr("value")
@@ -319,14 +370,14 @@ private fun appendReply(
         val commentLikesSum = postClass?.selectFirst("input[name=comment-likes-sum]")?.attr("value")
         val likeCommentStatus = postClass?.selectFirst("input[name=like-comment-status]")?.attr("value")
         val unlikeCommentStatus = postClass?.selectFirst("input[name=unlike-comment-status]")?.attr("value")
-        val threadId = basicClass.selectFirst("div[id^=reply-section-wrapper]")
+        val threadId = replyId ?: basicClass.selectFirst("div[id^=reply-section-wrapper]")
             ?.id()?.substringAfterLast("-")
             ?: postClass?.selectFirst("div[id^=reply-section-wrapper]")
                 ?.id()?.substringAfterLast("-")
         val post = VideoComments.VideoComment.POST(
             foreignId.logIfParseNull("commentReply", "foreignId", loginNeeded = true),
             isPositive == "1",
-            likeUserId.logIfParseNull("commentReply", "likeUserId", loginNeeded = true),
+            likeUserId,
             commentLikesCount?.toIntOrNull().logIfParseNull(
                 "commentReply", "commentLikesCount", loginNeeded = true
             ),

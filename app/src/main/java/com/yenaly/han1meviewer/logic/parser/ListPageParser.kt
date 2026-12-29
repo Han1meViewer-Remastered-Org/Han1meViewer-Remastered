@@ -72,7 +72,7 @@ internal fun creatorUploadingItems(parseBody: Element): PageLoadingState<MyListI
             card.selectFirst("img.main-thumb")?.attr("src")
         } ?: return@mapNotNull null
         val duration = card.selectFirst("div.duration")?.text()?.trim()
-        val subtitleText = card.selectFirst("div.subtitle a")?.text()?.trim().orEmpty()
+        val subtitleText = card.selectFirst("div.subtitle")?.text()?.trim().orEmpty()
         val artist = subtitleText.substringBefore("•").trim().ifBlank { null }
         val uploadTime = subtitleText.substringAfter("•", "").trim().ifBlank { null }
         val remoteVideoUrl = link.attr("href")

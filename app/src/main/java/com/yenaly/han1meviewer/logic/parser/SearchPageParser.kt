@@ -42,6 +42,10 @@ internal fun hanimeNormalItemVer2(hanimeSearchItem: Element): HanimeInfo? {
     val uploadTime = artistTimeParts.getOrNull(1).orEmpty()
     val infoBoxes = hanimeSearchItem.selectFirst(HtmlSelectors.CARD_REVIEWS)
     val reviews = infoBoxes?.ownText()?.trim() ?: ""
+    val playlistItemId = hanimeSearchItem.id()
+        .takeIf { it.startsWith("playlist-item-") }
+        ?.substringAfter("playlist-item-")
+        ?.takeIf { it.isNotBlank() }
     return HanimeInfo(
         title = title,
         coverUrl = coverUrl,
@@ -51,6 +55,7 @@ internal fun hanimeNormalItemVer2(hanimeSearchItem: Element): HanimeInfo? {
         views = views.logIfParseNull("hanimeNormalItemVer2", "views"),
         uploadTime = uploadTime,
         genre = null,
+        playlistItemId = playlistItemId,
         itemType = HanimeInfo.NORMAL,
         reviews = reviews
     )

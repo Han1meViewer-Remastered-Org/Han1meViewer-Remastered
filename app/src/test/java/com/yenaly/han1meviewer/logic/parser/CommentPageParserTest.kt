@@ -77,6 +77,62 @@ class CommentPageParserTest {
         assertTrue(replies[0].isChildComment)
     }
 
+    @Test
+    fun replyBlocksKeepTheirOwnIdAndLikeCount() {
+        fun reply(id: String, likes: Int) = """
+<div data-reply-id="$id">
+  <div class="report-btn-wrapper">
+    <a href="https://example.com/user/3"><img src="https://example.com/c.jpg"></a>
+    <div class="comment-index-text"><a href="https://example.com/user/3">Carol</a><span style="color:gray">2週前</span></div>
+    <div class="comment-index-text"><span class="notif-highlight-text">reply $id</span></div>
+  </div>
+  <div><div>
+    <span style="color:white" class="material-icons-outlined">thumb_up</span>
+    <span style="color:gray">$likes</span>
+    <input id="foreign_id" value="$id">
+    <input name="comment-likes-count" value="$likes">
+    <input name="comment-likes-sum" value="$likes">
+  </div></div>
+</div>
+"""
+        val html = """<div id="reply-start-1002">${reply("2001", 4)}${reply("2002", 7)}</div>"""
+        val replies = (parseCommentReplies(replyJson(html)) as WebsiteState.Success).info.videoComment
+
+        assertEquals(listOf("2001", "2002"), replies.map { it.id })
+        assertEquals(listOf(4, 7), replies.map { it.thumbUp })
+    }
+
+    @Test
+    fun commentPaginationIsReadFromSentinelAndNextPage() {
+        val html = NEW_COMMENT_HTML +
+            """<div id="comment-scroll-sentinel" data-next-offset="100" data-has-more="1"></div>"""
+        val first = (parseComments(commentJson(html)) as WebsiteState.Success).info
+        assertEquals(100, first.nextOffset)
+
+        val block = org.jsoup.Jsoup.parse(NEW_COMMENT_HTML)
+            .selectFirst(".comment-item-block")!!.outerHtml()
+        val page = (parseCommentsPage(
+            """{"items_html":${quote(block)},"has_more":true,"next_offset":200}"""
+        ) as WebsiteState.Success).info
+        assertEquals("1001", page.videoComment.single().id)
+        assertEquals(200, page.nextOffset)
+
+        val last = (parseCommentsPage(
+            """{"items_html":${quote(block)},"has_more":false,"next_offset":null}"""
+        ) as WebsiteState.Success).info
+        assertEquals(null, last.nextOffset)
+    }
+
+    @Test
+    fun postedCommentIsReadFromResponse() {
+        val block = org.jsoup.Jsoup.parse(NEW_COMMENT_HTML)
+            .selectFirst(".comment-item-block")!!.outerHtml()
+        val posted = parsePostedComment("""{"single_video_comment":${quote(block)},"comment_count":12}""")
+        assertEquals("1001", posted.comment?.id)
+        assertEquals(12, posted.commentCount)
+        assertEquals(null, parsePostedComment("not json").comment)
+    }
+
     private fun commentJson(html: String): String =
         """{"comments":${quote(html)}}"""
 

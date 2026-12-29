@@ -7,6 +7,7 @@ import com.yenaly.han1meviewer.HJson
 import com.yenaly.han1meviewer.Preferences
 import com.yenaly.han1meviewer.logic.network.interceptor.CloudflareInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.GetchuInterceptor
+import com.yenaly.han1meviewer.logic.network.interceptor.MediaRefererInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.SpeedLimitInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.UrlLoggingInterceptor
 import com.yenaly.han1meviewer.logic.network.interceptor.UserAgentInterceptor
@@ -108,6 +109,7 @@ object ServiceCreator {
             .writeTimeout(30, TimeUnit.SECONDS)
             .protocols(listOf(Protocol.HTTP_1_1))
             .addInterceptor(UserAgentInterceptor)
+            .addInterceptor(MediaRefererInterceptor)
             .addInterceptor(CloudflareInterceptor(applicationContext))
             .addInterceptor(downloadSpeedLimitInterceptor)
             .cookieJar(HCookieJar())

@@ -17,17 +17,21 @@ typealias ResolutionLinkMap = LinkedHashMap<String, HanimeLink>
  */
 class HanimeResolution {
 
-    private val resArray = arrayOfNulls<Pair<String, HanimeLink>>(5)
+    /** 以视频高度为键，站点新增 2160 等档位时也能保留。 */
+    private val resolutions = mutableMapOf<Int, Pair<String, HanimeLink>>()
+    private var unknownResolution: Pair<String, HanimeLink>? = null
 
     companion object {
 
-        // 目前hanime1有的分辨率好像就這些，暫時不考慮其他分辨率
-
+        const val RES_4K = "4K"
+        const val RES_8K = "8K"
         const val RES_1080P = "1080P"
         const val RES_720P = "720P"
         const val RES_480P = "480P"
         const val RES_240P = "240P"
         const val RES_UNKNOWN = "Unknown"
+
+        val QUALITY_OPTIONS = listOf(RES_480P, RES_720P, RES_1080P, RES_4K)
     }
 
     /**
@@ -42,17 +46,44 @@ class HanimeResolution {
             it.type.equals("video", ignoreCase = true)
         }
         val link = HanimeLink(resLink, mediaType?.subtype)
-        when (resString) {
-            RES_1080P -> resArray[0] = RES_1080P to link
-            RES_720P -> resArray[1] = RES_720P to link
-            RES_480P -> resArray[2] = RES_480P to link
-            RES_240P -> resArray[3] = RES_240P to link
-            null -> resArray[4] = RES_UNKNOWN to link
+        val height = parseHeight(resString)
+        if (height == null) {
+            unknownResolution = RES_UNKNOWN to link
+        } else {
+            resolutions[height] = qualityLabel(height) to link
         }
     }
 
     fun toResolutionLinkMap(): ResolutionLinkMap {
-        return resArray.filterNotNull().toMap(linkedMapOf())
+        return linkedMapOf<String, HanimeLink>().apply {
+            resolutions.entries.sortedByDescending { it.key }.forEach { (_, resolution) ->
+                put(resolution.first, resolution.second)
+            }
+            unknownResolution?.let { (quality, link) -> put(quality, link) }
+        }
+    }
+
+    private fun parseHeight(resString: String?): Int? {
+        val normalized = resString
+            ?.trim()
+            ?.uppercase()
+            ?.removeSuffix("P")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: return null
+        return when (normalized) {
+            "4K", "UHD" -> 2160
+            "8K" -> 4320
+            else -> normalized.takeWhile { it.isDigit() }
+                .toIntOrNull()
+                ?.takeIf { it > 0 }
+        }
+    }
+
+    private fun qualityLabel(height: Int): String = when (height) {
+        2160 -> RES_4K
+        4320 -> RES_8K
+        else -> "${height}P"
     }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -41,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -99,6 +101,8 @@ fun CommentScreen(
     initialFirstVisibleItemIndex: Int = 0,
     initialFirstVisibleItemScrollOffset: Int = 0,
     onCommentScrollChange: (Int, Int) -> Unit = { _, _ -> },
+    moreCommentsState: MoreCommentsState = MoreCommentsState.Idle,
+    onLoadMore: () -> Unit = {},
 ) {
     val comments by commentsFlow.collectAsStateWithLifecycle()
     val state by commentStateFlow.collectAsStateWithLifecycle()
@@ -134,7 +138,9 @@ fun CommentScreen(
     }
 
     val keyedComments = remember(comments, sortType) {
-        sortComments(comments, sortType).withUniqueKeys()
+        comments.groupBy { it.batch }.toSortedMap().values
+            .flatMap { sortComments(it, sortType) }
+            .withUniqueKeys()
     }
     val sortedComments = remember(keyedComments) {
         keyedComments.map { it.second }
@@ -146,6 +152,20 @@ fun CommentScreen(
             listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
         }.collect { (index, offset) ->
             onCommentScrollChange(index, offset)
+        }
+    }
+
+    val loadMore by rememberUpdatedState(onLoadMore)
+    val commentCount by rememberUpdatedState(comments.size)
+    val moreState by rememberUpdatedState(moreCommentsState)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            val total = info.totalItemsCount
+            if (total > 0 && last >= total - 5) commentCount else -1
+        }.collect { count ->
+            if (count > 0 && moreState == MoreCommentsState.Idle) loadMore()
         }
     }
 
@@ -355,6 +375,24 @@ fun CommentScreen(
                                     },
                                 )
                             }
+                            if (moreCommentsState != MoreCommentsState.Idle) {
+                                item(key = "comment-loading-more") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (moreCommentsState == MoreCommentsState.Failed) {
+                                            FilledTonalButton(onClick = onLoadMore) {
+                                                Text(stringResource(R.string.load_failed_retry))
+                                            }
+                                        } else {
+                                            CircularProgressIndicator()
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -436,6 +474,8 @@ private fun sortText(type: CommentSortType): String = when (type) {
 }
 
 data class CommentMessage(val text: String)
+
+enum class MoreCommentsState { Idle, Loading, Failed }
 
 @Composable
 private fun rememberCommentFabVisibility(listState: LazyListState): androidx.compose.runtime.State<Boolean> {

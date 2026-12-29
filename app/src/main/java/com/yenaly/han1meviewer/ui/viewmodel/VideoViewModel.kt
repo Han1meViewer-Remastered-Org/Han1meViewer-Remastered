@@ -152,8 +152,14 @@ class VideoViewModel(application: Application) : YenalyViewModel(application) {
         _videoHostUiStateFlow.update { it.copy(appBarBottomInsetPx = appBarBottomInsetPx) }
     }
 
+    private var knownCommentTotal = 0
+
     fun setCommentBadgeCount(commentBadgeCount: Int) {
-        _videoHostUiStateFlow.update { it.copy(commentBadgeCount = commentBadgeCount) }
+        // 评论分批加载，首批条数可能小于影片页给出的总数。
+        knownCommentTotal = maxOf(knownCommentTotal, _hanimeVideoFlow.value?.commentCount ?: 0)
+        val total = maxOf(commentBadgeCount, knownCommentTotal)
+        if (_hanimeVideoFlow.value?.commentCount != null) knownCommentTotal = total
+        _videoHostUiStateFlow.update { it.copy(commentBadgeCount = total) }
     }
 
     fun setScrollDisabled(isScrollDisabled: Boolean) {
@@ -263,6 +269,8 @@ class VideoViewModel(application: Application) : YenalyViewModel(application) {
                 if (emitState is VideoLoadingState.Success) {
                     _hanimeVideoFlow.update { emitState.info }
                     csrfToken = emitState.info.csrfToken
+                    val shown = _videoHostUiStateFlow.value.commentBadgeCount
+                    if (shown > 0) setCommentBadgeCount(shown)
                 }
             }
         }

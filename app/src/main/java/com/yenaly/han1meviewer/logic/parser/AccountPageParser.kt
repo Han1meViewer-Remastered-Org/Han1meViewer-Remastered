@@ -21,8 +21,12 @@ internal fun userAccountPage(parseBody: Element): WebsiteState<UserAccount> {
         .throwIfParseNull("userAccountPage", "avatarUrl")
     val username = parseBody.selectFirst("input[name=name]")?.attr("value")?.trim()
         .throwIfParseNull("userAccountPage", "username")
-    val email = parseBody.selectFirst("input[name=email]")?.attr("value")?.trim()
+    // 网站改版后 email 输入框改为 id="email" 且只读，旧版 input[name=email] 作为回退。
+    val emailInput = parseBody.selectFirst("#email")
+        ?: parseBody.selectFirst("input[name=email]")
+    val email = emailInput?.attr("value")?.trim()
         .throwIfParseNull("userAccountPage", "email")
+    val emailEditable = emailInput?.let { !it.hasAttr("disabled") && it.attr("name") == "email" } == true
     val userIdText = parseBody.selectFirst("div.profile-sub-stats-id")?.text()
         .throwIfParseNull("userAccountPage", "userId")
     val userId = Regex("""\d+""").find(userIdText)?.value
@@ -43,6 +47,7 @@ internal fun userAccountPage(parseBody: Element): WebsiteState<UserAccount> {
             joinedLabel = joinedLabel,
             subscriberCount = statNumbers.getOrElse(0) { 0 },
             videoCount = statNumbers.getOrElse(1) { 0 },
+            emailEditable = emailEditable,
         )
     )
 }

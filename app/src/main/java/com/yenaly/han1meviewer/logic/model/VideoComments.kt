@@ -9,6 +9,7 @@ data class VideoComments(
     val videoComment: MutableList<VideoComment>,
     val currentUserId: String? = null,
     val csrfToken: String? = null,
+    val nextOffset: Int? = null,
 ) {
     data class VideoComment(
         // 頭像
@@ -34,7 +35,9 @@ data class VideoComments(
         //举报相关
         val redirectUrl: String? = null,
         val reportableId: String? = null,
-        val reportableType: String? = null
+        val reportableType: String? = null,
+        // 分页批次。后加载的批次排在已显示内容之后，避免列表跳动。
+        val batch: Int = 0,
     ) {
 
         /**
@@ -97,6 +100,11 @@ data class VideoComments(
         )
     }
 }
+
+data class PostedComment(
+    val comment: VideoComments.VideoComment? = null,
+    val commentCount: Int? = null,
+)
 
 /**
  * 用於 評論交互 Flow 的返回值

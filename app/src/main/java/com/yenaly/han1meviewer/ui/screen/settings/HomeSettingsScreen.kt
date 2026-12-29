@@ -111,7 +111,7 @@ fun HomeSettingsScreen(
     ChoiceDialog(
         visible = activeDialog == HomeSettingsChoiceDialog.VideoQuality,
         title = stringResource(R.string.default_video_quilty),
-        options = listOf("480P" to "480P", "720P" to "720P", "1080P" to "1080P"),
+        options = com.yenaly.han1meviewer.HanimeResolution.QUALITY_OPTIONS.map { it to it },
         selectedValue = state.defaultVideoQuality,
         onDismiss = { activeDialog = null },
         onSelect = {

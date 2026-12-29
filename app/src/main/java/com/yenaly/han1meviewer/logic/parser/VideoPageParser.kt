@@ -1,7 +1,9 @@
 package com.yenaly.han1meviewer.logic.parser
 
 import android.util.Log
+import com.yenaly.han1meviewer.HanimeConstants
 import com.yenaly.han1meviewer.HanimeResolution
+import com.yenaly.han1meviewer.Preferences
 import com.yenaly.han1meviewer.LOCAL_DATE_FORMAT
 import com.yenaly.han1meviewer.logic.model.HanimeInfo
 import com.yenaly.han1meviewer.logic.model.HanimeVideo
@@ -12,6 +14,15 @@ import org.jsoup.nodes.Element
 
 private val viewAndUploadTime = Regex("""(觀看次數|观看次数)：(.+次) *(\d{4}-\d{2}-\d{2})""")
 private val videoSource = Regex("""const source = '(.+)'""")
+
+// AV 站部分旧 CDN 节点已失效，统一改用可用的 t33。
+private val avCdnHost =
+    Regex("""^(\s*(?:https?:)?//)t\d+\.cdn2020\.com(?=[/:]|\z)""", RegexOption.IGNORE_CASE)
+
+private fun fixAvCdnHost(url: String): String {
+    if (Preferences.baseUrl != HanimeConstants.HANIME_URL[3]) return url
+    return avCdnHost.replace(url) { "${it.groupValues[1]}t33.cdn2020.com" }
+}
 
 internal fun parseHanimeVideo(parseBody: Element): VideoLoadingState<HanimeVideo> {
 val csrfToken = parseBody.selectFirst(HtmlSelectors.CSRF_TOKEN)?.attr("value") // csrf token
@@ -234,8 +245,12 @@ val videoCoverUrl = videoClass?.absUrl("poster").orEmpty()
 val videos = videoClass?.children()
 if (!videos.isNullOrEmpty()) {
     videos.forEach { source ->
-        val resolution = source.attr("size") + "P"
-        val sourceUrl = source.absUrl("src")
+        val resolution = source.attr("size").ifBlank { source.attr("label") }
+        // 网站改为把播放地址放在 data-src，旧页面仍使用 src。
+        val sourceUrl = fixAvCdnHost(
+            source.absUrl("src").ifBlank { source.absUrl("data-src") }
+        )
+        if (sourceUrl.isBlank()) return@forEach
         val videoType = source.attr("type")
         hanimeResolution.parseResolution(resolution, sourceUrl, videoType)
     }
@@ -247,7 +262,7 @@ if (!videos.isNullOrEmpty()) {
             if (data.isBlank()) continue
             val result =
                 videoSource.find(data)?.groups?.get(1)?.value ?: continue
-            hanimeResolution.parseResolution(null, result)
+            hanimeResolution.parseResolution(null, fixAvCdnHost(result))
             break
         }
     }
@@ -307,7 +322,9 @@ return VideoLoadingState.Success(
         isUnlike = unlikeStatus == "1",
         csrfToken = csrfToken,
         currentUserId = currentUserId,
-        originalComic = originalComic
+        originalComic = originalComic,
+        commentCount = parseBody.selectFirst("#tab-comments-count")
+            ?.text()?.trim()?.replace(",", "")?.toIntOrNull(),
     )
 )
 }

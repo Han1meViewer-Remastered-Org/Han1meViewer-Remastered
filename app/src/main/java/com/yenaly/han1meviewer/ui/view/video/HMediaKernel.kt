@@ -734,6 +734,8 @@ class MpvMediaKernel(jzvd: Jzvd) : JZMediaInterface(jzvd), HMediaKernel {
         val uri = url.toUri()
         val path = prepareUri(jzvd.context, uri)
         if (path != null) {
+            val referer = jzvd.jzDataSource.headerMap?.get("Referer")
+            MPVLib.setOptionString("referrer", referer.orEmpty())
             MPVLib.command(arrayOf("loadfile", path))
             val surfaceTexture = jzvd.textureView?.surfaceTexture
             surfaceTexture?.let { MPVLib.attachSurface(Surface(it)) }

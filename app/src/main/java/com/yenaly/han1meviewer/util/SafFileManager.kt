@@ -409,7 +409,7 @@ object SafFileManager {
                                 file.isFile && file.name?.substringAfterLast('.', "")
                                     ?.lowercase() in VIDEO_EXTENSIONS
                             }
-                        val pattern = """_(\d+P)\.mp4$""".toRegex()
+                        val pattern = """_(\d+P|4K|8K)\.mp4$""".toRegex()
                         val quality = pattern.find(videoFile?.name.toString())?.groupValues?.get(1)
                             ?: "unknow"
                         val videoUrl = videoUrls?.get(quality)

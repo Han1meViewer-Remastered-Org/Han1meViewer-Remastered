@@ -55,7 +55,7 @@ class UserAccountViewModel(application: Application) : YenalyViewModel(applicati
                 userId = account.userId,
                 csrfToken = account.csrfToken,
                 name = name,
-                email = email,
+                email = email.takeIf { account.emailEditable },
             ).collect { state ->
                 _actionFlow.emit(UserAccountActionEvent(UserAccountAction.ProfileUpdated, state))
                 if (state is WebsiteState.Success) {

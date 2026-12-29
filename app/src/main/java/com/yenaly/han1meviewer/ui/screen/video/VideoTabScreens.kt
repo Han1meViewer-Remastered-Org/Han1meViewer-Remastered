@@ -165,6 +165,16 @@ fun RenderVideoCommentContent(
             }
         }
 
+        LaunchedEffect(Unit) {
+            viewModel.postCommentFlow.collect { state ->
+                if (state is WebsiteState.Success) {
+                    pageHost?.showCommentBadge(
+                        state.info.commentCount ?: viewModel.videoCommentFlow.value.size
+                    )
+                }
+            }
+        }
+
         childCommentId?.let { currentCommentId ->
             ModalBottomSheet(
                 onDismissRequest = {
@@ -249,6 +259,8 @@ fun RenderVideoCommentContent(
             isPreviewCommentPrefetched = false,
             isAlreadyLogin = isAlreadyLogin,
             onRefresh = { viewModel.getComment(VIDEO_COMMENT_PREFIX, viewModel.code) },
+            moreCommentsState = viewModel.moreCommentsState.collectAsStateWithLifecycle().value,
+            onLoadMore = viewModel::loadMoreComments,
             onReply = { comment, text ->
                 if (!isAlreadyLogin) return@CommentScreen
                 val replyTargetId = comment.replyTargetIdOrNull

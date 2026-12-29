@@ -71,7 +71,10 @@ class PlaylistSubViewModel(application: Application) : YenalyViewModel(applicati
 
     fun deleteFromPlaylist(listCode: String, videoCode: String, position: Int) {
         viewModelScope.launch {
-            NetworkRepo.deleteMyListItems(listCode, videoCode, position, csrfToken).collect {
+            val items = _playlistFlow.value
+            val itemId = (items.getOrNull(position)?.takeIf { it.videoCode == videoCode }
+                ?: items.find { it.videoCode == videoCode })?.playlistItemId
+            NetworkRepo.deleteMyListItems(listCode, videoCode, position, csrfToken, itemId).collect {
                 _deleteFromPlaylistFlow.emit(it)
                 _playlistFlow.update { prevList ->
                     if (it is WebsiteState.Success) {

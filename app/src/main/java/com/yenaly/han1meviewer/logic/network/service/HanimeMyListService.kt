@@ -9,6 +9,7 @@ import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.HTTP
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -67,7 +68,8 @@ interface HanimeMyListService {
         @Field("_method") method: String = "patch",
         @Field("type") type: String = "profile",
         @Field("name") name: String,
-        @Field("email") email: String,
+        // 新版网站 email 只读，传 null 时不提交该字段。
+        @Field("email") email: String?,
         @Header("X-CSRF-TOKEN") csrfToken_1: String? = csrfToken,
     ): Response<ResponseBody>
 
@@ -108,6 +110,14 @@ interface HanimeMyListService {
         @Query("page") page: Int
     ): Response<ResponseBody>
 
+    @Headers("Accept: application/json")
+    @HTTP(method = "DELETE", path = "playlist/items/{itemId}", hasBody = false)
+    suspend fun deletePlaylistItem(
+        @Path("itemId") itemId: String,
+        @Header("X-CSRF-TOKEN") csrfToken: String?,
+    ): Response<ResponseBody>
+
+    // 旧版接口，仅在页面没有 playlist-item 编号时回退使用。
     @FormUrlEncoded
     @POST("deletePlayitem")
     suspend fun deleteMyListItems(
