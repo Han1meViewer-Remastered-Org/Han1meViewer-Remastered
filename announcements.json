@@ -1,11 +1,22 @@
 [
   {
+    "title": "请更新到 v1.1.7.1，旧版本已无法正常播放",
+    "content": "⚠️ 截至 2027 年 1 月 1 日，仍有约 32% 的用户在使用不受支持的旧版本。网站已调整视频播放地址的写法，v1.1.7 及更早版本无法正常播放视频，打开后会提示“视频加载失败”。请尽快更新到 v1.1.7.1。\n\nv1.1.7.1 更新内容：\n1. 恢复视频播放；\n2. 新番列表恢复显示，预告片可以正常打开；\n3. 播放和下载可以识别 4K，未单独设置画质时默认仍使用 1080P；\n4. 搜索选项与网站同步；\n5. 评论按网站新结构读取，并可继续加载后续评论；\n6. 账号页邮箱改为只读，播放清单移除影片改为使用网站当前的删除方式；\n7. 设置 → 网络设置新增“使用备用媒体 CDN”；\n8. Getchu 页面加载失败时，会给出网络环境建议。\n本重制版使用独立签名与独立包名，仅作维护与兼容性增强之用，与原作者及其服务无隶属关系。\n仓库：https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered",
+    "positiveText": "前往仓库",
+    "negativeText": "知道了",
+    "timestamp": 1798792760,
+    "priority": 0,
+    "imageUrl": null,
+    "isActive": true,
+    "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
+  },
+  {
     "title": "请更新到 v1.1.7.1，否则可能无法播放视频",
     "content": "⚠️ 网站已调整视频播放地址的写法。v1.1.7 及更早版本可能无法播放视频，打开后会提示“视频加载失败”。请尽快更新到 v1.1.7.1。\n\nv1.1.7.1 更新内容：\n1. 恢复视频播放；\n2. 新番列表恢复显示，预告片可以正常打开；\n3. 播放和下载可以识别 4K，未单独设置画质时默认仍使用 1080P；\n4. 搜索选项与网站同步；\n5. 评论按网站新结构读取，并可继续加载后续评论；\n6. 账号页邮箱改为只读，播放清单移除影片改为使用网站当前的删除方式；\n7. 设置 → 网络设置新增“使用备用媒体 CDN”；\n8. Getchu 页面加载失败时，会给出网络环境建议。\n本重制版使用独立签名与独立包名，仅作维护与兼容性增强之用，与原作者及其服务无隶属关系。\n仓库：https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered",
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1798616306,
-    "priority": 0,
+    "priority": 1,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -16,7 +27,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1798416000,
-    "priority": 1,
+    "priority": 2,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -27,7 +38,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1794096000,
-    "priority": 2,
+    "priority": 3,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -38,7 +49,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1785974400,
-    "priority": 3,
+    "priority": 4,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -49,7 +60,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1785628800,
-    "priority": 4,
+    "priority": 5,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -60,7 +71,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1784822400,
-    "priority": 5,
+    "priority": 6,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
@@ -71,7 +82,7 @@
     "positiveText": "前往仓库",
     "negativeText": "知道了",
     "timestamp": 1784678400,
-    "priority": 6,
+    "priority": 7,
     "imageUrl": null,
     "isActive": true,
     "actionUrl": "https://github.com/Han1meViewer-Remastered-Org/Han1meViewer-Remastered"
