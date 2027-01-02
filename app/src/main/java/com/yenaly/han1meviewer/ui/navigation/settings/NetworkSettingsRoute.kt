@@ -56,6 +56,7 @@ private const val NETWORK_CUSTOM_MIRROR_SITE = "custom_mirror_site"
 private const val NETWORK_APPEND_CUSTOM_MIRROR_PATH = "append_custom_mirror_path"
 private const val NETWORK_USE_BUILT_IN_HOSTS = "use_built_in_hosts"
 private const val NETWORK_USE_BACKUP_MEDIA_CDN = "use_backup_media_cdn"
+private const val NETWORK_USE_JAVCHU_ECH = "use_javchu_ech"
 private const val NETWORK_CUSTOM_HOSTS_DATA = "custom_hosts_data"
 private const val NETWORK_USE_DOH = "use_doh"
 private const val NETWORK_DOH_PRESET = "doh_preset"
@@ -257,6 +258,11 @@ fun NetworkSettingsRouteScreen() {
         onUseBackupMediaCdnChange = { value ->
             Preferences.preferenceSp.edit { putBoolean(NETWORK_USE_BACKUP_MEDIA_CDN, value) }
             refreshKey++
+        },
+        onUseJavchuEchChange = { value ->
+            Preferences.preferenceSp.edit { putBoolean(NETWORK_USE_JAVCHU_ECH, value) }
+            refreshKey++
+            HanimeNetwork.rebuildNetwork()
         },
         onUseBuiltInHostsChange = { value ->
             if (value && Preferences.useDoH) {
@@ -515,6 +521,7 @@ private fun buildNetworkSettingsUiState(context: Context): NetworkSettingsUiStat
         },
         useBuiltInHosts = Preferences.useBuiltInHosts,
         useBackupMediaCdn = Preferences.useBackupMediaCdn,
+        useJavchuEch = Preferences.useJavchuEch,
         useCustomMirrorSite = Preferences.useCustomMirrorSite,
         customMirrorSite = Preferences.customMirrorSite,
         appendCustomMirrorPath = Preferences.appendCustomMirrorPath,

@@ -33,3 +33,8 @@
 -keep class androidx.window.extensions.embedding.** { *; }
 -keep class is.xyz.mpv.** { *; }
 -keep class lis.xyz.mpv.** { *; }
+-keep class org.conscrypt.** { *; }
+-dontwarn org.conscrypt.**
+-keepclassmembers class com.yenaly.han1meviewer.logic.network.JavchuEchTls$EchTrustManager {
+    public org.conscrypt.NetworkSecurityPolicy getNetworkSecurityPolicy();
+}

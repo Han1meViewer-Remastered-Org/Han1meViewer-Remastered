@@ -244,6 +244,8 @@
     <string name="custom_mirror_site_test_parse_failed">已連接，但首頁結構解析失敗\n首頁：%1$s\n原因：%2$s</string>
     <string name="custom_mirror_site_watch_test_failed">search 測試失敗：%1$s</string>
     <string name="custom_mirror_site_watch_test_failed_http">search 測試失敗：HTTP %1$d\nURL：%2$s</string>
+    <string name="use_javchu_ech">Hanime 與 javchu 使用 ECH</string>
+    <string name="use_javchu_ech_summary">對 hanime1.me、hanimeone.me 和 javchu.com 啟用加密 Client Hello，握手時不再明文傳送站點名。需要 Android 15 及以上。hanime1.me 的 DNS 不公布設定，或國內解析拿不到時，使用 Cloudflare 設定。</string>
     <string name="use_built_in_hosts">應用內建 Hosts</string>
     <string name="network_settings">網路設定</string>
     <string name="use_built_in_hosts_summary">應用提供的主機到 IP 的映射\n若已設定自定義 Hosts，則優先使用\nVPN？那是什麼？</string>
@@ -795,6 +797,7 @@
     <string name="decoding_vulkan">Vulkan + 渲染直通 (實驗性: vulkan)</string>
     <string name="complete_cloudflare_verification">Cloudflare 驗證</string>
     <string name="complete_cloudflare_verification_with_warning">請完成 Cloudflare 驗證，並等待頁面主動關閉。\n WebView元件版本過低可能會驗證失敗，如循環驗證！如驗證失敗，請升級WebView或到 設定->網路設定->網域 更換其他備選網域（其他網域可能風控程度較低）。</string>
+    <string name="cf_verification_ech_webview_hint">\n\n目前已啟用 ECH。Cloudflare 驗證頁由系統 WebView 開啟，不會走 ECH，握手時仍會明文傳送站點名。在中國大陸網路直連時，這個驗證頁可能無法開啟。請改用代理或 VPN，或使用下方的手動匯入 Cookie。</string>
     <string name="search_artist_ignore_video_type">搜尋藝術家忽略影片類型</string>
     <string name="search_artist_ignore_video_type_summary">開啟後，點選詳細頁頭像搜尋藝術家時，不再附帶影片類型。</string>
     <string name="show_played_indicator">顯示播放狀態標記</string>

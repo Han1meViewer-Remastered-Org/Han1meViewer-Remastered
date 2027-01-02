@@ -7,8 +7,12 @@ import okhttp3.Dns
 import okhttp3.dnsoverhttps.DnsOverHttps
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okio.ByteString.Companion.toByteString
+import java.io.IOException
 import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,6 +47,24 @@ class HDns : Dns {
         private val getchuIps = listOf("210.155.150.166", "210.155.150.145")
 
         private const val GETCHU_HOSTNAME = "www.getchu.com"
+
+        private val echExecutor = Executors.newFixedThreadPool(4)
+
+        private const val ECH_ADDRESS_CACHE_MS = 5 * 60 * 1000L
+
+        private data class EchAddressCache(
+            val ips: List<String>,
+            val savedAtMs: Long,
+        )
+
+        private val echAddressCache = ConcurrentHashMap<String, EchAddressCache>()
+
+        /** 移动网络的系统 DNS 会污染这些域名，ECH 必须先拿到真实的 Cloudflare 地址。 */
+        private val echFallbackIps = mapOf(
+            "hanime1.me" to listOf("104.26.8.104", "104.26.9.104", "172.67.74.156"),
+            "hanimeone.me" to listOf("104.21.43.14", "172.67.215.214"),
+            "javchu.com" to listOf("104.21.7.70", "172.67.187.141"),
+        )
 
         /**
          * 解析自定义 IP 列表，逗号分隔
@@ -82,11 +104,22 @@ class HDns : Dns {
         }
     }
 
+    override fun newCall(request: Dns.Request): Dns.Call {
+        if (!shouldUseJavchuEch(request.hostname)) {
+            return super.newCall(request)
+        }
+        return JavchuEchDnsCall(request)
+    }
+
     override fun lookup(hostname: String): List<InetAddress> {
         if (hostname == GETCHU_HOSTNAME) {
             return getchuIps.map {
                 InetAddress.getByAddress(hostname, InetAddress.getByName(it).address)
             }
+        }
+
+        if (shouldUseJavchuEch(hostname)) {
+            return lookupEchHost(hostname)
         }
 
         if (Preferences.useBuiltInHosts && HANIME_HOSTNAME.contains(hostname)) {
@@ -109,6 +142,32 @@ class HDns : Dns {
         }
 
         return Dns.SYSTEM.lookup(hostname)
+    }
+
+    private fun lookupEchHost(hostname: String): List<InetAddress> {
+        if (Preferences.useBuiltInHosts) {
+            val customIps = resolveCustomIps()
+            if (!customIps.isNullOrEmpty()) {
+                return addressesFor(hostname, customIps)
+            }
+        }
+        val key = hostname.lowercase()
+        val now = System.currentTimeMillis()
+        val cached = echAddressCache[key]
+        if (cached != null && now - cached.savedAtMs < ECH_ADDRESS_CACHE_MS) {
+            return addressesFor(hostname, cached.ips)
+        }
+        val resolved = runCatching { EchDohClient.queryIpv4(hostname) }
+            .onFailure { Log.w("HDns", "ECH DoH failed for $hostname: ${it.message}") }
+            .getOrNull()
+        if (!resolved.isNullOrEmpty()) {
+            echAddressCache[key] = EchAddressCache(resolved, now)
+            Log.i("HDns", "ECH DNS $hostname -> ${resolved.joinToString()}")
+            return addressesFor(hostname, resolved)
+        }
+        val fallback = echFallbackIps[key] ?: throw UnknownHostException(hostname)
+        Log.w("HDns", "ECH DNS fallback for $hostname")
+        return addressesFor(hostname, fallback)
     }
 
     private fun lookupByDoH(dohUrl: String, hostname: String): List<InetAddress> {
@@ -196,4 +255,55 @@ class HDns : Dns {
         return result
     }
 
+    private fun shouldUseJavchuEch(hostname: String): Boolean {
+        return Preferences.useJavchuEch &&
+            HttpsEchLookup.supportsEch(hostname) &&
+            android.os.Build.VERSION.SDK_INT >= 35
+    }
+
+    private inner class JavchuEchDnsCall(
+        override val request: Dns.Request,
+    ) : Dns.Call {
+        @Volatile
+        private var canceled = false
+
+        override fun enqueue(callback: Dns.Callback) {
+            echExecutor.execute {
+                if (canceled) return@execute
+                try {
+                    val addresses = lookup(request.hostname)
+                    if (canceled) return@execute
+                    val records = mutableListOf<Dns.Record>()
+                    addresses.forEach { address ->
+                        records += Dns.Record.IpAddress(request.hostname, address)
+                    }
+                    val ech = HttpsEchLookup.lookupEchConfig(request.hostname)
+                    if (ech != null && ech.isNotEmpty()) {
+                        records += Dns.Record.ServiceMetadata(
+                            hostname = request.hostname,
+                            port = request.port,
+                            echConfigList = ech.toByteString(),
+                        )
+                        Log.i("HDns", "${request.hostname} ECH enabled, config ${ech.size} bytes")
+                    } else {
+                        Log.w("HDns", "${request.hostname} ECH requested but no config available")
+                    }
+                    if (!canceled) callback.onRecords(this, true, records)
+                } catch (e: Exception) {
+                    if (!canceled) {
+                        callback.onFailure(
+                            this,
+                            e as? IOException ?: IOException(e.message, e),
+                        )
+                    }
+                }
+            }
+        }
+
+        override fun cancel() {
+            canceled = true
+        }
+
+        override fun isCanceled(): Boolean = canceled
+    }
 }

@@ -361,6 +361,9 @@ object Preferences {
     val useBackupMediaCdn: Boolean
         get() = preferenceSp.getBoolean(SettingsPreferenceKeys.USE_BACKUP_MEDIA_CDN, false)
 
+    val useJavchuEch: Boolean
+        get() = preferenceSp.getBoolean(SettingsPreferenceKeys.USE_JAVCHU_ECH, false)
+
     val customHostsData: String
         get() = preferenceSp.getString(SettingsPreferenceKeys.CUSTOM_HOSTS_DATA, EMPTY_STRING).orEmpty()
 

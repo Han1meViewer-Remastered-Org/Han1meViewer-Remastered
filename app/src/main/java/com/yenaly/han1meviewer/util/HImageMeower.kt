@@ -6,6 +6,8 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
 import com.yenaly.han1meviewer.logic.network.HDns
+import com.yenaly.han1meviewer.logic.network.HProxySelector
+import com.yenaly.han1meviewer.logic.network.JavchuEchTls
 import com.yenaly.yenaly_libs.utils.applicationContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -17,7 +19,9 @@ object HImageMeower {
 
     private val okHttpClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
+        .proxySelector(HProxySelector())
         .dns(HDns())
+        .also { JavchuEchTls.apply(it) }
         .build()
 
     private val imageLoader = ImageLoader.Builder(applicationContext)

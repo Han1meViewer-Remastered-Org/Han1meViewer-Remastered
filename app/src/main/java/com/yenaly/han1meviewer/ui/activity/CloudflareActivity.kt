@@ -122,6 +122,9 @@ class CloudflareActivity : AppCompatActivity() {
         baselineClearance = currentClearance()
 
         tipTextState.value = getString(R.string.complete_cloudflare_verification_with_warning)
+        if (Preferences.useJavchuEch) {
+            tipTextState.value += getString(R.string.cf_verification_ech_webview_hint)
+        }
 
         val composeView = ComposeView(this)
         setContentView(composeView)

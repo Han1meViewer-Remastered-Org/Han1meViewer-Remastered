@@ -238,6 +238,8 @@ Some mirrors may not support login, may not share cookies, may fail verification
     <string name="use_built_in_hosts">Use Built-in Hosts</string>
     <string name="network_settings">Network Settings</string>
     <string name="use_built_in_hosts_summary">Mapping of hosts to IP provided by the app\nCustom hosts take priority if configured\nVPN? What\'s that?</string>
+    <string name="use_javchu_ech">Use ECH for Hanime and javchu</string>
+    <string name="use_javchu_ech_summary">Enable Encrypted Client Hello for hanime1.me, hanimeone.me, and javchu.com so the site name is not sent in plaintext. Requires Android 15 or later. hanime1.me does not publish an ECH config in DNS, so the Cloudflare config is used when DNS has none.</string>
     <string name="use_backup_media_cdn">Use backup media CDN</string>
     <string name="use_backup_media_cdn_summary">Switch the CDN hosts for images and videos to the backup options to resolve issues where the primary CDN is unavailable on certain networks.</string>
     <string name="custom_hosts">Custom Hosts</string>
@@ -754,6 +756,7 @@ Recommendations are as follows:\n
     <string name="decoding_vulkan_copy">Vulkan (Experimental: vulkan-copy)</string>
     <string name="complete_cloudflare_verification">Cloudflare verification</string>
     <string name="complete_cloudflare_verification_with_warning">Please complete Cloudflare verification and wait for the page to close automatically.\n Outdated WebView component may cause verification failure or loop verification! If verification fails, please upgrade WebView or go to Settings->Network Settings->Domain to switch to alternative domains (other domains may have lower risk control restrictions).</string>
+    <string name="cf_verification_ech_webview_hint">\n\nECH is enabled. The Cloudflare verification page opens in the system WebView, which does not use ECH and still sends the site name in plaintext. On a direct mainland China connection, this verification page may fail to open. Use a proxy or VPN, or import the cookie manually below.</string>
     <string name="search_artist_ignore_video_type">Search Artist Ignore Video Type</string>
     <string name="search_artist_ignore_video_type_summary">When enabled, clicking avatar on details page to search artist will not include video type.</string>
     <string name="show_played_indicator">Show Played Status Indicator</string>

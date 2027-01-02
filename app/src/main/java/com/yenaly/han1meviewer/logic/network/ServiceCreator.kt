@@ -115,6 +115,7 @@ object ServiceCreator {
             .cookieJar(HCookieJar())
             .proxySelector(HProxySelector())
             .dns(dns)
+            .also { JavchuEchTls.apply(it) }
             .build()
     }
 
@@ -123,7 +124,7 @@ object ServiceCreator {
      */
     private fun buildHClient(): OkHttpClient {
         return OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(UserAgentInterceptor)
@@ -133,6 +134,7 @@ object ServiceCreator {
             .cookieJar(HCookieJar())
             .proxySelector(HProxySelector())
             .dns(dns)
+            .also { JavchuEchTls.apply(it) }
             .build()
     }
 

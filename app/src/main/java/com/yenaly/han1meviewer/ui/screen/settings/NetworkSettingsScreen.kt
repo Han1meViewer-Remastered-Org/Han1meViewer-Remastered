@@ -47,6 +47,7 @@ data class NetworkSettingsUiState(
     val proxySummary: String,
     val useBuiltInHosts: Boolean,
     val useBackupMediaCdn: Boolean,
+    val useJavchuEch: Boolean,
     val useCustomMirrorSite: Boolean,
     val customMirrorSite: String,
     val appendCustomMirrorPath: Boolean,
@@ -101,6 +102,7 @@ fun NetworkSettingsScreen(
     onTestCustomMirrorSite: (String, Boolean) -> Unit,
     onUseBuiltInHostsChange: (Boolean) -> Unit,
     onUseBackupMediaCdnChange: (Boolean) -> Unit,
+    onUseJavchuEchChange: (Boolean) -> Unit,
     onSaveCustomHosts: (String) -> Unit,
     onSaveDohSettings: (Boolean, String, String, String, Int) -> Unit,
     onOpenDelayTest: () -> Unit,
@@ -213,6 +215,18 @@ fun NetworkSettingsScreen(
                 iconRes = R.drawable.baseline_domain_24,
                 onClick = { showDomainDialog = true },
             )
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            item {
+                SettingSwitchItem(
+                    title = stringResource(R.string.use_javchu_ech),
+                    summary = stringResource(R.string.use_javchu_ech_summary),
+                    checked = state.useJavchuEch,
+                    iconRes = R.drawable.baseline_domain_24,
+                    onCheckedChange = onUseJavchuEchChange,
+                )
+            }
         }
 
         item {
@@ -805,6 +819,7 @@ private fun NetworkSettingsScreenPreview() {
                 proxySummary = "系统代理",
                 useBuiltInHosts = false,
                 useBackupMediaCdn = false,
+                useJavchuEch = false,
                 useCustomMirrorSite = false,
                 customMirrorSite = "",
                 appendCustomMirrorPath = true,
@@ -845,6 +860,7 @@ private fun NetworkSettingsScreenPreview() {
             onTestCustomMirrorSite = { _, _ -> },
             onUseBuiltInHostsChange = {},
             onUseBackupMediaCdnChange = {},
+            onUseJavchuEchChange = {},
             onSaveCustomHosts = {},
             customHostsData = "",
             onSaveDohSettings = { _, _, _, _, _ -> },
